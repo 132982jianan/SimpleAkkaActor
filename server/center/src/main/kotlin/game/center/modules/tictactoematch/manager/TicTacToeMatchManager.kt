@@ -27,7 +27,7 @@ import kotlin.random.Random
 private val logger = KotlinLogging.logger {}
 
 /*
- 功能：井字棋全局 FIFO 匹配队列管理器，凑满 2 人后立即轮询分配 Room 建房、登记路由并通知双方 Game。
+ 功能：井字棋全局 FIFO 匹配队列管理器，凑满 2 人后立即轮询分配 Room 建房、登记路由并异步通知双方 Game。
  */
 class TicTacToeMatchManager : IService {
     private val ticTacToeRoomMgrService: TicTacToeRoomMgrService
@@ -124,51 +124,6 @@ class TicTacToeMatchManager : IService {
             secondEntry to firstEntry
         }
 
-        // 先登记路由再通知 Game，最后建房并推送全量快照，确保玩家收到快照前 Game 已绑定房间
-        val registerAnswer = ticTacToeRoomMgrService.callRegisterRoom(
-            CenterRegisterTicTacToeRoomAsk.newBuilder()
-                .setRoomId(roomId)
-                .setRoomNodeId(targetRoomNode.nodeId.id)
-                .setXPlayerId(xEntry.playerId)
-                .setOPlayerId(oEntry.playerId)
-                .build(),
-        )
-        if (!registerAnswer.ok) {
-            logger.error { "登记井字棋房间路由失败: roomId=$roomId" }
-            state.playerId2QueueEntryMap[firstEntry.playerId] = firstEntry
-            state.playerId2QueueEntryMap[secondEntry.playerId] = secondEntry
-            return
-        }
-
-        // 同步通知双方 Game 绑定房间并向客户端推送 MatchSuccessPush
-        val xNotify = Cluster.callGame(NodeId(xEntry.gameNodeId)) { stub ->
-            stub.notifyTicTacToeMatchSuccess(
-                GameTicTacToeMatchSuccessAsk.newBuilder()
-                    .setPlayerId(xEntry.playerId)
-                    .setRoomId(roomId)
-                    .setRoomNodeId(targetRoomNode.nodeId.id)
-                    .setOpponentId(oEntry.playerId)
-                    .setOpponentName(oEntry.nickname)
-                    .setMyPiece(TicTacToePiece.PieceX)
-                    .build(),
-            )
-        }
-        val oNotify = Cluster.callGame(NodeId(oEntry.gameNodeId)) { stub ->
-            stub.notifyTicTacToeMatchSuccess(
-                GameTicTacToeMatchSuccessAsk.newBuilder()
-                    .setPlayerId(oEntry.playerId)
-                    .setRoomId(roomId)
-                    .setRoomNodeId(targetRoomNode.nodeId.id)
-                    .setOpponentId(xEntry.playerId)
-                    .setOpponentName(xEntry.nickname)
-                    .setMyPiece(TicTacToePiece.PieceO)
-                    .build(),
-            )
-        }
-        if (xNotify == null || oNotify == null) {
-            logger.warn { "通知 Game 匹配成功部分失败（仍继续建房以便重连恢复）: roomId=$roomId" }
-        }
-
         val createAnswer = Cluster.callTicTacToeRoom(targetRoomNode.nodeId) { stub ->
             stub.createRoom(
                 RoomTicTacToeCreateAsk.newBuilder()
@@ -183,11 +138,50 @@ class TicTacToeMatchManager : IService {
             )
         }
         if (createAnswer == null || !createAnswer.ok) {
-            logger.error { "通知 Room 创建井字棋房间失败: roomId=$roomId, roomNode=${targetRoomNode.nodeId}" }
-        } else {
-            logger.info {
-                "井字棋匹配撮合成功: roomId=$roomId, roomNode=${targetRoomNode.nodeId.id}, x=${xEntry.playerId}, o=${oEntry.playerId}"
-            }
+            logger.error { "通知 Room 创建井字棋房间失败，将玩家放回队列: roomId=$roomId, roomNode=${targetRoomNode.nodeId}" }
+            state.playerId2QueueEntryMap[firstEntry.playerId] = firstEntry
+            state.playerId2QueueEntryMap[secondEntry.playerId] = secondEntry
+            return
+        }
+
+        val registerAnswer = ticTacToeRoomMgrService.callRegisterRoom(
+            CenterRegisterTicTacToeRoomAsk.newBuilder()
+                .setRoomId(roomId)
+                .setRoomNodeId(targetRoomNode.nodeId.id)
+                .setXPlayerId(xEntry.playerId)
+                .setOPlayerId(oEntry.playerId)
+                .build(),
+        )
+        if (!registerAnswer.ok) {
+            logger.error { "登记井字棋房间路由失败: roomId=$roomId" }
+        }
+
+        // 异步通知双方 Game 绑定房间并推送 MatchSuccessPush，避免与 Game.PlayerActor 形成同步重入死锁
+        postMatchSuccessToGame(xEntry, oEntry, roomId, targetRoomNode.nodeId.id, TicTacToePiece.PieceX)
+        postMatchSuccessToGame(oEntry, xEntry, roomId, targetRoomNode.nodeId.id, TicTacToePiece.PieceO)
+        logger.info {
+            "井字棋匹配撮合成功: roomId=$roomId, roomNode=${targetRoomNode.nodeId.id}, x=${xEntry.playerId}, o=${oEntry.playerId}"
+        }
+    }
+
+    private fun postMatchSuccessToGame(
+        selfEntry: MatchQueueEntry,
+        opponentEntry: MatchQueueEntry,
+        roomId: Long,
+        roomNodeId: Int,
+        myPiece: TicTacToePiece,
+    ) {
+        Cluster.postGame(NodeId(selfEntry.gameNodeId)) { stub ->
+            stub.notifyTicTacToeMatchSuccess(
+                GameTicTacToeMatchSuccessAsk.newBuilder()
+                    .setPlayerId(selfEntry.playerId)
+                    .setRoomId(roomId)
+                    .setRoomNodeId(roomNodeId)
+                    .setOpponentId(opponentEntry.playerId)
+                    .setOpponentName(opponentEntry.nickname)
+                    .setMyPiece(myPiece)
+                    .build(),
+            )
         }
     }
 }
