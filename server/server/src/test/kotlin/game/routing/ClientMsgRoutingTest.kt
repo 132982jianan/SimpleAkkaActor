@@ -14,18 +14,22 @@ import kotlin.test.assertTrue
  */
 class ClientMsgRoutingTest {
     @AfterEach
-    fun tearDown() = runBlocking {
-        ServiceLifecycle.shutdown()
+    fun tearDown() {
+        runBlocking {
+            ServiceLifecycle.shutdown()
+        }
     }
 
     @Test
-    fun `all client request msgIds should register cleanly in game PlayerRequestRegistry`() = runBlocking {
-        ServiceLifecycle.init(PackageConstant.COMMON_SERVICES, PackageConstant.GAME_SERVICES)
-        val requestMsgIds = MsgId.values().filter(ClientMsgProtocol::isRequest)
-        assertTrue(requestMsgIds.isNotEmpty())
-        for (reqId in requestMsgIds) {
-            val invalidReply = ClientMsgProtocol.buildInvalidRequestReply(reqId)
-            assertTrue(invalidReply.msgId.number % 2 == 0, "错误回包必须为偶数 Resp 协议号: $reqId")
+    fun `all client request msgIds should register cleanly in game PlayerRequestRegistry`() {
+        runBlocking {
+            ServiceLifecycle.init(PackageConstant.COMMON_SERVICES, PackageConstant.GAME_SERVICES)
+            val requestMsgIds = MsgId.values().filter(ClientMsgProtocol::isRequest)
+            assertTrue(requestMsgIds.isNotEmpty())
+            for (reqId in requestMsgIds) {
+                val invalidReply = ClientMsgProtocol.buildInvalidRequestReply(reqId)
+                assertTrue(invalidReply.msgId.number % 2 == 0, "错误回包必须为偶数 Resp 协议号: $reqId")
+            }
         }
     }
 }
