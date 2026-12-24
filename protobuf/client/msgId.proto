@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+//////////下面是一些结构//////////
+
+// 客户端与服务端通信消息 ID（Req 为奇数，Resp 与 Push 为偶数）
+enum MsgId {
+  MsgUnknown = 0; // 未知消息
+
+  // ==================== 登录与心跳（100 ~ 199） ====================
+  MsgHeartBeatReq = 101;        // 心跳请求
+  MsgHeartBeatResp = 102;       // 心跳响应
+  MsgAccountLoginReq = 103;     // 账号登录请求
+  MsgAccountLoginResp = 104;    // 账号登录响应
+  MsgSectorListReq = 105;       // 获取区服列表请求
+  MsgSectorListResp = 106;      // 获取区服列表响应
+  MsgPlayerLoginReq = 107;      // 选服角色登录请求
+  MsgPlayerLoginResp = 108;     // 选服角色登录响应
+
+  MsgAccountFailPush = 150;     // 账号登录失败推送
+  MsgAccountLogoutPush = 152;   // 账号登出或顶号互踢推送
+  MsgPlayerLoginFinishPush = 154; // 角色登录流程完成推送
+  MsgPlayerInfoPush = 156;      // 玩家档案与战绩变更推送
+  MsgGameTimeSyncPush = 158;    // GM 调时后逻辑时钟同步推送
+  MsgPlayerDayChangedPush = 160; // 在线玩家跨天刷新推送
+
+  // ==================== 井字棋对局（200 ~ 299） ====================
+  MsgTicTacToeMatchStartReq = 201;  // 井字棋开始匹配请求
+  MsgTicTacToeMatchStartResp = 202; // 井字棋开始匹配响应
+  MsgTicTacToeMatchCancelReq = 203; // 井字棋取消匹配请求
+  MsgTicTacToeMatchCancelResp = 204; // 井字棋取消匹配响应
+  MsgTicTacToeMoveReq = 205;        // 井字棋落子请求
+  MsgTicTacToeMoveResp = 206;       // 井字棋落子响应
+  MsgTicTacToeResignReq = 207;      // 井字棋主动认输请求
+  MsgTicTacToeResignResp = 208;     // 井字棋主动认输响应
+  MsgTicTacToeDrawOfferReq = 209;   // 井字棋发起求和请求
+  MsgTicTacToeDrawOfferResp = 210;  // 井字棋发起求和响应
+  MsgTicTacToeDrawRespondReq = 211; // 井字棋回应求和请求
+  MsgTicTacToeDrawRespondResp = 212; // 井字棋回应求和响应
+  MsgTicTacToeRecordListReq = 213;  // 井字棋历史战绩列表请求
+  MsgTicTacToeRecordListResp = 214; // 井字棋历史战绩列表响应
+
+  MsgTicTacToeMatchSuccessPush = 250; // 井字棋匹配成功推送
+  MsgTicTacToeRoomSnapshotPush = 252; // 井字棋全量棋盘快照推送（开局与断线重连）
+  MsgTicTacToeMovePush = 254;         // 井字棋落子广播推送
+  MsgTicTacToeDrawOfferPush = 256;    // 井字棋求和请求推送
+  MsgTicTacToeDrawResultPush = 258;   // 井字棋求和拒绝推送
+  MsgTicTacToePlayerStatusPush = 260; // 井字棋玩家在线状态变化推送
+  MsgTicTacToeGameOverPush = 262;     // 井字棋终局结算推送
+
+  // ==================== 聊天系统（300 ~ 399） ====================
+  MsgChatSendReq = 301;          // 发送聊天消息请求
+  MsgChatSendResp = 302;         // 发送聊天消息响应
+  MsgChatHistoryReq = 303;       // 查询聊天历史记录请求
+  MsgChatHistoryResp = 304;      // 查询聊天历史记录响应
+
+  MsgChatMessagePush = 350;      // 新聊天消息实时推送
+  MsgWorldChatHistoryPush = 352; // 登录同步世界聊天历史推送
+}

@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+//////////下面是一些结构//////////
+
+// 统一业务错误码（无通用 MsgErrorPush，所有错误码均由对应 Resp.code 返回）
+enum ErrorCode {
+  ErrOk = 0;                 // 成功
+  ErrSystem = 1;             // 系统内部错误
+  ErrInvalidParam = 2;       // 请求参数非法
+  ErrNotLoggedIn = 3;        // 尚未完成登录
+  ErrServiceUnavailable = 4; // 下游服务暂不可用
+
+  // ==================== 登录与账号（100 ~ 199） ====================
+  LoginNameInvalid = 101;    // 登录名不能为空或格式非法
+  LoginAlreadyLogin = 102;   // 账号已在其他会话登录（已踢出旧连接，请重新登录）
+  LoginSectorNotFound = 103; // 目标区服不存在
+
+  // ==================== 井字棋（200 ~ 299） ====================
+  TicTacToeAlreadyMatching = 201;  // 当前已在匹配队列中
+  TicTacToeAlreadyInRoom = 202;    // 当前已在井字棋对局中
+  TicTacToeNotMatching = 203;      // 当前未处于匹配状态
+  TicTacToeNotInRoom = 204;        // 当前不在任何对局房间中
+  TicTacToeRoomFinished = 205;     // 对局已结束
+  TicTacToeNotYourTurn = 206;      // 尚未轮到己方落子
+  TicTacToeCellOccupied = 207;     // 目标格子已有棋子
+  TicTacToeInvalidCell = 208;      // 落子位置超出 0..8 范围
+  TicTacToeDrawAlreadyPending = 209; // 当前已有待处理的求和请求
+  TicTacToeDrawNotPending = 210;   // 当前没有待回应的求和请求
+  TicTacToeDrawSelfRespond = 211;  // 不能回应自己发起的求和请求
+
+  // ==================== 聊天（300 ~ 399） ====================
+  ChatContentEmpty = 301;   // 聊天内容不能为空
+  ChatContentTooLong = 302; // 聊天内容超出长度上限
+  ChatChannelInvalid = 303; // 不支持的聊天频道
+  ChatNotInRoom = 304;      // 未在房间中无法发送房间聊天
+}

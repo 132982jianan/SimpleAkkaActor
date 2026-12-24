@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "msgId.proto";
+import "login.proto";
+
+// ==================== Akka Actor 通用框架内部协议 ====================
+
+// Akka 定时器到期回调触发消息（邮箱严格仅传输 Protobuf，回调保留在 Actor 本地内存中）
+message ActorTimerTickAsk {
+  int64 timerId = 1; // 本 Actor 内部定时器唯一编号
+}
+message ActorTimerTickAnswer {
+  bool ok = 1; // 是否执行完毕
+}
+
+// ==================== Game SessionActor 内部协议 ====================
+
+// Netty 握手完成（Channel 对象通过 Props 构造器绑定到本进程 ActorState，邮箱仅投递本 Protobuf）
+message SessionConnectedAsk {
+}
+message SessionConnectedAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 客户端上行业务消息投递至 SessionActor
+message SessionClientMsgAsk {
+  proto.MsgId msgId = 1; // 客户端消息 ID
+  bytes body = 2;        // 客户端消息体二进制数据
+}
+message SessionClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 本节点应用 GM 调时后通知在线会话向客户端推送最新逻辑时间
+message SessionSyncGameTimeAsk {
+}
+message SessionSyncGameTimeAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// WebSocket 连接断开通知 SessionActor
+message SessionDisconnectedAsk {
+  string reason = 1; // 断开原因说明
+}
+message SessionDisconnectedAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// Game 节点停服时广播关闭全部 SessionActor
+message SessionShutdownAsk {
+  string reason = 1; // 关闭原因说明
+}
+message SessionShutdownAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 向指定 SessionActor 推送下行客户端消息
+message SessionPushAsk {
+  int64 sessionId = 1;   // 目标 SessionActor 会话唯一标识
+  proto.MsgId msgId = 2; // 业务消息 ID
+  bytes body = 3;        // 业务消息序列化后的二进制数据
+  string accountId = 4;  // 关联账号 ID（未登录为空）
+  int64 playerId = 5;    // 关联角色 ID（未登录为 0）
+}
+message SessionPushAnswer {
+  bool ok = 1; // 是否成功投递
+}
+
+// 踢出指定 SessionActor 连接
+message SessionKickAsk {
+  int64 sessionId = 1;           // 目标 SessionActor 会话唯一标识
+  proto.LogoutReason reason = 2; // 踢出原因枚举
+  string message = 3;            // 踢出提示文案
+}
+message SessionKickAnswer {
+  bool ok = 1; // 是否成功踢出
+}
+
+// ==================== Game AccountActor / PlayerActor 内部协议 ====================
+
+// SessionActor 收到心跳后通知 AccountActor 转发至在线 PlayerActor
+message AccountHeartbeatAsk {
+  int64 sessionId = 1; // 来源 SessionActor 会话 ID
+}
+message AccountHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// Game 停服时广播清理所有在线 AccountActor
+message AccountShutdownAsk {
+  string reason = 1; // 停服原因说明
+}
+message AccountShutdownAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// AccountActor 触发 PlayerActor 登录与上线初始化
+message PlayerLoginAsk {
+  string accountId = 1; // 账号唯一 ID
+  string loginName = 2; // 玩家登录名
+  int64 sessionId = 3;  // 来源 SessionActor 会话 ID
+  int32 sectorId = 4;   // 选择的区服编号
+}
+message PlayerLoginAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// AccountActor 通知 PlayerActor 登出下线
+message PlayerLogoutAsk {
+  int64 sessionId = 1;           // 关联 SessionActor 会话 ID
+  proto.LogoutReason reason = 2; // 登出原因枚举
+}
+message PlayerLogoutAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// AccountActor 将客户端上行业务消息转发至 PlayerActor
+message PlayerClientMsgAsk {
+  int64 sessionId = 1;   // 来源 SessionActor 会话 ID
+  proto.MsgId msgId = 2; // 客户端消息 ID
+  bytes body = 3;        // 客户端消息体二进制数据
+}
+message PlayerClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// AccountActor 将客户端心跳转发至 PlayerActor，驱动分钟级检查与 5 分钟差异存盘
+message PlayerHeartbeatAsk {
+}
+message PlayerHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// 逻辑日期变化时唤醒在线玩家在自己邮箱内检查业务日
+message PlayerCheckDayAsk {
+}
+message PlayerCheckDayAnswer {
+  bool ok = 1; // 是否处理成功
+}
+
+// Game 停服时广播强制刷盘并关闭 PlayerActor
+message PlayerShutdownAsk {
+  string reason = 1; // 停服原因说明
+}
+message PlayerShutdownAnswer {
+  bool ok = 1; // 是否成功刷盘关闭
+}
+
+// ==================== Center 进程内 Actor 协议 ====================
+
+// TicTacToeMatchActor -> TicTacToeRoomMgrActor 登记新开对局路由
+message CenterRegisterTicTacToeRoomAsk {
+  int64 roomId = 1;       // 房间 ID
+  int32 roomNodeId = 2;   // 承载该房间的 Room 节点 ID
+  int64 xPlayerId = 3;    // 先手 X 玩家 ID
+  int64 oPlayerId = 4;    // 后手 O 玩家 ID
+}
+message CenterRegisterTicTacToeRoomAnswer {
+  bool ok = 1; // 是否登记成功
+}
+
+// Room 停服时广播关闭所有进行中的 TicTacToeRoomActor
+message RoomShutdownAsk {
+  string reason = 1; // 停服原因说明
+}
+message RoomShutdownAnswer {
+  bool ok = 1; // 是否完成清理
+}
+
+//////////下面是一些结构//////////

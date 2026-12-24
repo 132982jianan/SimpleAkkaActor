@@ -1,0 +1,25 @@
+# Gradle / Kotlin / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+*.ipr
+*.iws
+.kotlin/
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Deploy runtime data & logs
+deploy/data/
+deploy/logs/
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

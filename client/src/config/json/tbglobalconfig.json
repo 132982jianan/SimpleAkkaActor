@@ -1,0 +1,10 @@
+[
+  {
+    "boardSize": 3,
+    "chatHistoryLimit": 50,
+    "chatMaxContentLen": 200,
+    "recordListLimit": 20,
+    "defaultSectorId": 1,
+    "defaultSectorName": "1服"
+  }
+]

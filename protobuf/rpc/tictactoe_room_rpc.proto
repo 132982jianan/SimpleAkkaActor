@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// Room 节点井字棋对局 gRPC 服务
+service TicTacToeRoomRpcService {
+  // Center 通知 Room 创建新井字棋对局房间
+  rpc CreateRoom(RoomTicTacToeCreateAsk) returns (RoomTicTacToeCreateAnswer);
+  // 玩家落子
+  rpc Move(RoomTicTacToeMoveAsk) returns (RoomTicTacToeMoveAnswer);
+  // 玩家认输
+  rpc Resign(RoomTicTacToeResignAsk) returns (RoomTicTacToeResignAnswer);
+  // 玩家发起求和
+  rpc OfferDraw(RoomTicTacToeDrawOfferAsk) returns (RoomTicTacToeDrawOfferAnswer);
+  // 玩家回应求和
+  rpc RespondDraw(RoomTicTacToeDrawRespondAsk) returns (RoomTicTacToeDrawRespondAnswer);
+  // 玩家发送房间聊天
+  rpc SendRoomChat(RoomTicTacToeChatAsk) returns (RoomTicTacToeChatAnswer);
+  // 玩家掉线通知（仅更新在线态，不判负不毁房）
+  rpc PlayerOffline(RoomTicTacToeOfflineAsk) returns (RoomTicTacToeOfflineAnswer);
+  // 玩家断线重连（更新 gameNodeId 并下发全量快照）
+  rpc PlayerReconnect(RoomTicTacToeReconnectAsk) returns (RoomTicTacToeReconnectAnswer);
+}
+
+// 创建井字棋房间
+message RoomTicTacToeCreateAsk {
+  int64 roomId = 1;       // 预分配房间 ID
+  int64 xPlayerId = 2;    // 先手 X 玩家 ID
+  string xNickname = 3;   // 先手 X 玩家昵称
+  int32 xGameNodeId = 4;  // 先手 X 所在 Game 节点 ID
+  int64 oPlayerId = 5;    // 后手 O 玩家 ID
+  string oNickname = 6;   // 后手 O 玩家昵称
+  int32 oGameNodeId = 7;  // 后手 O 所在 Game 节点 ID
+}
+message RoomTicTacToeCreateAnswer {
+  bool ok = 1; // 是否建房成功
+}
+
+// 井字棋落子
+message RoomTicTacToeMoveAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 落子玩家 ID
+  int32 index = 3;    // 落子索引（0..8）
+}
+message RoomTicTacToeMoveAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示落子成功）
+}
+
+// 井字棋认输
+message RoomTicTacToeResignAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 认输玩家 ID
+}
+message RoomTicTacToeResignAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示认输成功）
+}
+
+// 井字棋发起求和
+message RoomTicTacToeDrawOfferAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 发起求和玩家 ID
+}
+message RoomTicTacToeDrawOfferAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示发起成功）
+}
+
+// 井字棋回应求和
+message RoomTicTacToeDrawRespondAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 回应求和玩家 ID
+  bool accept = 3;    // 是否同意和棋
+}
+message RoomTicTacToeDrawRespondAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示回应成功）
+}
+
+// 井字棋房间内发送聊天
+message RoomTicTacToeChatAsk {
+  int64 roomId = 1;      // 房间 ID
+  int64 senderId = 2;    // 发送方玩家 ID
+  string senderName = 3; // 发送方玩家昵称
+  int32 sectorId = 4;    // 发送方区服 ID
+  string content = 5;    // 聊天内容
+}
+message RoomTicTacToeChatAnswer {
+  proto.ErrorCode code = 1; // 错误码（ErrOk 表示发送成功）
+}
+
+// 玩家掉线通知
+message RoomTicTacToeOfflineAsk {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 掉线玩家 ID
+}
+message RoomTicTacToeOfflineAnswer {
+  bool ok = 1; // 是否已处理
+}
+
+// 玩家重连恢复
+message RoomTicTacToeReconnectAsk {
+  int64 roomId = 1;        // 房间 ID
+  int64 playerId = 2;      // 重连玩家 ID
+  string nickname = 3;     // 最新昵称
+  int32 newGameNodeId = 4; // 最新所在 Game 节点 ID
+}
+message RoomTicTacToeReconnectAnswer {
+  bool ok = 1; // 是否成功恢复并下发快照
+}
+
+//////////下面是一些结构//////////

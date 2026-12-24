@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+import "chat.proto";
+
+// 开始井字棋匹配
+message TicTacToeMatchStartReq {
+}
+message TicTacToeMatchStartResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示成功进入匹配队列）
+}
+
+// 取消井字棋匹配
+message TicTacToeMatchCancelReq {
+}
+message TicTacToeMatchCancelResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示取消匹配成功）
+}
+
+// 井字棋落子
+message TicTacToeMoveReq {
+  int32 index = 1; // 落子位置索引（0..8，按行优先从左上到右下）
+}
+message TicTacToeMoveResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示落子成功）
+}
+
+// 井字棋主动认输
+message TicTacToeResignReq {
+}
+message TicTacToeResignResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示认输已受理）
+}
+
+// 井字棋发起求和
+message TicTacToeDrawOfferReq {
+}
+message TicTacToeDrawOfferResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示求和请求已发送）
+}
+
+// 井字棋回应求和
+message TicTacToeDrawRespondReq {
+  bool accept = 1; // 是否同意和棋（true=同意 false=拒绝）
+}
+message TicTacToeDrawRespondResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示回应已受理）
+}
+
+// 查询井字棋历史战绩列表
+message TicTacToeRecordListReq {
+}
+message TicTacToeRecordListResp {
+  ErrorCode code = 1;                    // 错误码（ErrOk 表示查询成功）
+  repeated TicTacToeRecordBrief records = 2; // 最近对局历史摘要（按结束时间倒序）
+}
+
+// 匹配成功推送
+message TicTacToeMatchSuccessPush {
+  int64 roomId = 1;          // 分配的对局房间 ID
+  int64 opponentId = 2;      // 对手玩家 ID
+  string opponentName = 3;   // 对手玩家昵称
+  TicTacToePiece myPiece = 4; // 己方执子标记（X 先手 / O 后手）
+}
+
+// 全量棋盘快照推送（开局与断线重连）
+message TicTacToeRoomSnapshotPush {
+  int64 roomId = 1;                        // 房间 ID
+  TicTacToePlayerInfo xPlayer = 2;         // 先手 X 玩家信息
+  TicTacToePlayerInfo oPlayer = 3;         // 后手 O 玩家信息
+  repeated int32 board = 4;                // 9 格棋盘（0=空 1=X 2=O）
+  TicTacToePiece currentTurn = 5;          // 当前轮到哪方落子
+  int32 moveCount = 6;                     // 当前已落子总步数
+  int32 lastMoveIndex = 7;                 // 最后一手落子位置（无落子为 -1）
+  int64 drawOfferPlayerId = 8;             // 当前待回应求和的发起方 ID（无求和为 0）
+  repeated ChatMessage roomMessages = 9;   // 房内最近聊天记录（最多 50 条）
+  int64 startedAtMillis = 10;              // 对局开始逻辑时间戳（毫秒）
+}
+
+// 单步落子广播推送
+message TicTacToeMovePush {
+  int64 roomId = 1;               // 房间 ID
+  int64 playerId = 2;             // 落子玩家 ID
+  TicTacToePiece piece = 3;       // 落子棋子类型（X / O）
+  int32 index = 4;                // 落子格子索引（0..8）
+  int32 moveCount = 5;            // 落子后总步数
+  TicTacToePiece nextTurn = 6;    // 下一手轮到哪方（终局时为 PieceNone）
+}
+
+// 对手发起求和推送
+message TicTacToeDrawOfferPush {
+  int64 roomId = 1;        // 房间 ID
+  int64 fromPlayerId = 2;  // 发起求和玩家 ID
+  string fromNickname = 3; // 发起求和玩家昵称
+}
+
+// 求和被拒绝结果推送
+message TicTacToeDrawResultPush {
+  int64 roomId = 1;        // 房间 ID
+  bool accepted = 2;       // 是否同意和棋
+  int64 byPlayerId = 3;    // 回应方玩家 ID
+}
+
+// 房内玩家在线状态变更推送
+message TicTacToePlayerStatusPush {
+  int64 roomId = 1;   // 房间 ID
+  int64 playerId = 2; // 状态变更玩家 ID
+  bool online = 3;    // 当前是否在线
+}
+
+// 井字棋终局结算推送
+message TicTacToeGameOverPush {
+  int64 roomId = 1;                    // 房间 ID
+  TicTacToePiece winnerPiece = 2;      // 获胜棋子（和棋为 PieceNone）
+  int64 winnerPlayerId = 3;            // 获胜玩家 ID（和棋为 0）
+  TicTacToeGameOverReason reason = 4;  // 终局结束原因
+  repeated int32 winningLine = 5;      // 获胜三连索引（非连线胜为空）
+  int32 totalMoves = 6;                // 本局总步数
+  int64 endedAtMillis = 7;             // 终局逻辑时间戳（毫秒）
+}
+
+//////////下面是一些结构//////////
+
+// 井字棋棋子标记
+enum TicTacToePiece {
+  PieceNone = 0; // 空位 / 无
+  PieceX = 1;    // 先手 X
+  PieceO = 2;    // 后手 O
+}
+
+// 井字棋终局原因
+enum TicTacToeGameOverReason {
+  ReasonUnknown = 0;    // 未知原因
+  ReasonThreeInRow = 1; // 三子连珠获胜
+  ReasonBoardFull = 2;  // 棋盘填满和棋
+  ReasonResign = 3;     // 对手主动认输
+  ReasonDrawAgreed = 4; // 双方协议和棋
+}
+
+// 对局内玩家信息
+message TicTacToePlayerInfo {
+  int64 playerId = 1;       // 玩家唯一 ID
+  string nickname = 2;      // 玩家昵称
+  TicTacToePiece piece = 3; // 执子标记（X / O）
+  bool online = 4;          // 当前在线状态
+}
+
+// 历史对局记录摘要
+message TicTacToeRecordBrief {
+  int64 recordId = 1;                  // 战绩记录唯一 ID
+  int64 xPlayerId = 2;                 // 先手 X 玩家 ID
+  string xNickname = 3;                // 先手 X 玩家昵称
+  int64 oPlayerId = 4;                 // 后手 O 玩家 ID
+  string oNickname = 5;                // 后手 O 玩家昵称
+  int64 winnerPlayerId = 6;            // 胜方玩家 ID（和棋为 0）
+  TicTacToePiece winnerPiece = 7;      // 胜方棋子（和棋为 PieceNone）
+  TicTacToeGameOverReason reason = 8;  // 结束原因
+  int32 totalMoves = 9;                // 总落子数
+  int64 startedAtMillis = 10;          // 开局逻辑时间戳（毫秒）
+  int64 endedAtMillis = 11;            // 终局逻辑时间戳（毫秒）
+}

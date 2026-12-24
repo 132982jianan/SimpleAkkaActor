@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 发送聊天消息
+message ChatSendReq {
+  ChatChannel channel = 1; // 目标聊天频道（ChatWorld / ChatRoom）
+  string content = 2;      // 聊天文本内容（最大长度由 GlobalConfig 控制）
+}
+message ChatSendResp {
+  ErrorCode code = 1; // 错误码（ErrOk 表示发送成功）
+}
+
+// 获取历史聊天记录（纯内存最近 50 条）
+message ChatHistoryReq {
+  ChatChannel channel = 1; // 目标聊天频道
+}
+message ChatHistoryResp {
+  ErrorCode code = 1;                // 错误码（ErrOk 表示查询成功）
+  ChatChannel channel = 2;           // 查询的聊天频道
+  repeated ChatMessage messages = 3; // 历史聊天消息列表（按时间升序）
+}
+
+// 新聊天消息推送
+message ChatMessagePush {
+  ChatMessage message = 1; // 新收到的聊天消息实体
+}
+
+// 登录同步世界聊天历史
+message WorldChatHistoryPush {
+  ChatHistoryResp history = 1; // 登录时同步的世界聊天近期记录
+}
+
+//////////下面是一些结构//////////
+
+// 聊天频道枚举
+enum ChatChannel {
+  ChatUnknown = 0; // 未知频道
+  ChatWorld = 1;   // 世界大厅聊天频道
+  ChatRoom = 2;    // 对局房间聊天频道
+}
+
+// 聊天消息实体
+message ChatMessage {
+  int64 msgUid = 1;        // 消息唯一标识 ID
+  ChatChannel channel = 2; // 所属聊天频道
+  int64 senderId = 3;      // 发送方玩家 ID
+  string senderName = 4;   // 发送方玩家昵称
+  int64 targetId = 5;      // 目标标识（房间聊天为 roomId，世界聊天为 0）
+  string content = 6;      // 聊天文本内容
+  int64 timestamp = 7;     // 发送时间服务端逻辑时间戳（毫秒）
+  int32 sectorId = 8;      // 发送方所属区服 ID
+}
