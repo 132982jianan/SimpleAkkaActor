@@ -7,7 +7,6 @@ import game.common.service.SingletonFactory
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.actor.PlayerActorId
 import game.game.modules.player.manager.PlayerManager
-import game.game.modules.player.model.Player
 import game.rpc.proto.GameBroadcastAnswer
 import game.rpc.proto.GameBroadcastAsk
 import game.rpc.proto.GamePushPlayerAnswer
@@ -94,15 +93,15 @@ class PlayerService : IService {
     /*
      功能：发送结构化下行消息给指定在线玩家。
      */
-    fun sendToPlayer(player: Player, message: Message) {
-        playerManager.sendToPlayer(player, message)
+    fun sendToPlayer(playerActor: PlayerActor, message: Message) {
+        playerManager.sendToPlayer(playerActor, message)
     }
 
     /*
      功能：向玩家推送最新档案与战绩摘要。
      */
-    fun pushPlayerInfo(player: Player) {
-        playerManager.pushPlayerInfo(player)
+    fun pushPlayerInfo(playerActor: PlayerActor) {
+        playerManager.pushPlayerInfo(playerActor)
     }
 
     /*

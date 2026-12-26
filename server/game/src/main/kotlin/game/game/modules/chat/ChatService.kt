@@ -3,7 +3,7 @@ package game.game.modules.chat
 import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.chat.manager.ChatManager
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatHistoryReq
 import game.proto.ChatSendReq
 
@@ -17,14 +17,14 @@ class ChatService : IService {
     /*
      功能：处理客户端发送聊天消息请求。
      */
-    suspend fun handleChatSend(player: Player, request: ChatSendReq) {
-        chatManager.handleChatSend(player, request)
+    suspend fun handleChatSend(playerActor: PlayerActor, request: ChatSendReq) {
+        chatManager.handleChatSend(playerActor, request)
     }
 
     /*
      功能：处理客户端查询聊天历史请求。
      */
-    suspend fun handleChatHistory(player: Player, request: ChatHistoryReq) {
-        chatManager.handleChatHistory(player, request)
+    suspend fun handleChatHistory(playerActor: PlayerActor, request: ChatHistoryReq) {
+        chatManager.handleChatHistory(playerActor, request)
     }
 }

@@ -8,7 +8,7 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.player.PlayerService
-import game.game.modules.player.model.Player
+import game.game.modules.player.actor.PlayerActor
 import game.proto.ChatChannel
 import game.proto.ChatHistoryReq
 import game.proto.ChatHistoryResp
@@ -33,7 +33,7 @@ class ChatManager : IService {
     override fun onInit() {
         eventService.register(PlayerSyncModuleDataEventData::class.java, this) { event ->
             if (event.login) {
-                syncWorldChatHistoryOnLogin(event.player)
+                syncWorldChatHistoryOnLogin(event.playerActor)
             }
         }
     }
@@ -41,14 +41,15 @@ class ChatManager : IService {
     /*
      功能：处理客户端发送聊天消息请求（支持世界大厅频道与对局房间频道）。
      */
-    suspend fun handleChatSend(player: Player, request: ChatSendReq) {
+    suspend fun handleChatSend(playerActor: PlayerActor, request: ChatSendReq) {
+        val state = playerActor.state
         val content = request.content.trim()
         if (content.isEmpty()) {
-            playerService.sendToPlayer(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatContentEmpty).build())
+            playerService.sendToPlayer(playerActor, ChatSendResp.newBuilder().setCode(ErrorCode.ChatContentEmpty).build())
             return
         }
         if (content.length > ChatConfigModule.chatMaxContentLen) {
-            playerService.sendToPlayer(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatContentTooLong).build())
+            playerService.sendToPlayer(playerActor, ChatSendResp.newBuilder().setCode(ErrorCode.ChatContentTooLong).build())
             return
         }
 
@@ -57,9 +58,9 @@ class ChatManager : IService {
                 val answer = Cluster.callCenter { stub ->
                     stub.sendWorldChat(
                         CenterSendWorldChatAsk.newBuilder()
-                            .setSenderId(player.playerId)
-                            .setSenderName(player.dbPlayer.nickname)
-                            .setSectorId(player.dbPlayer.sectorId)
+                            .setSenderId(state.playerId)
+                            .setSenderName(state.dbPlayer.nickname)
+                            .setSectorId(state.dbPlayer.sectorId)
                             .setContent(content)
                             .build(),
                     )
@@ -68,16 +69,16 @@ class ChatManager : IService {
             }
 
             ChatChannel.ChatRoom -> {
-                if (!player.isInRoom()) {
+                if (!state.isInRoom()) {
                     ErrorCode.ChatNotInRoom
                 } else {
-                    val answer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+                    val answer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
                         stub.sendRoomChat(
                             RoomTicTacToeChatAsk.newBuilder()
-                                .setRoomId(player.activeRoomId)
-                                .setSenderId(player.playerId)
-                                .setSenderName(player.dbPlayer.nickname)
-                                .setSectorId(player.dbPlayer.sectorId)
+                                .setRoomId(state.activeRoomId)
+                                .setSenderId(state.playerId)
+                                .setSenderName(state.dbPlayer.nickname)
+                                .setSectorId(state.dbPlayer.sectorId)
                                 .setContent(content)
                                 .build(),
                         )
@@ -89,16 +90,17 @@ class ChatManager : IService {
             else -> ErrorCode.ChatChannelInvalid
         }
 
-        playerService.sendToPlayer(player, ChatSendResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, ChatSendResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理客户端查询聊天历史记录请求。
      */
-    suspend fun handleChatHistory(player: Player, request: ChatHistoryReq) {
+    suspend fun handleChatHistory(playerActor: PlayerActor, request: ChatHistoryReq) {
+        val state = playerActor.state
         if (request.channel != ChatChannel.ChatWorld) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 ChatHistoryResp.newBuilder()
                     .setCode(ErrorCode.ChatChannelInvalid)
                     .setChannel(request.channel)
@@ -109,24 +111,25 @@ class ChatManager : IService {
 
         val answer = Cluster.callCenter { stub ->
             stub.queryWorldChatHistory(
-                CenterQueryWorldChatHistoryAsk.newBuilder().setPlayerId(player.playerId).build(),
+                CenterQueryWorldChatHistoryAsk.newBuilder().setPlayerId(state.playerId).build(),
             )
         }
         val resp = answer?.history ?: ChatHistoryResp.newBuilder()
             .setCode(ErrorCode.ErrServiceUnavailable)
             .setChannel(ChatChannel.ChatWorld)
             .build()
-        playerService.sendToPlayer(player, resp)
+        playerService.sendToPlayer(playerActor, resp)
     }
 
-    private suspend fun syncWorldChatHistoryOnLogin(player: Player) {
+    private suspend fun syncWorldChatHistoryOnLogin(playerActor: PlayerActor) {
+        val state = playerActor.state
         val answer = Cluster.callCenter { stub ->
             stub.queryWorldChatHistory(
-                CenterQueryWorldChatHistoryAsk.newBuilder().setPlayerId(player.playerId).build(),
+                CenterQueryWorldChatHistoryAsk.newBuilder().setPlayerId(state.playerId).build(),
             )
         } ?: return
         playerService.sendToPlayer(
-            player,
+            playerActor,
             WorldChatHistoryPush.newBuilder().setHistory(answer.history).build(),
         )
     }

@@ -5,7 +5,6 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.actor.PlayerActorId
-import game.game.modules.player.model.Player
 import game.game.modules.tictactoe.manager.TicTacToeManager
 import game.proto.TicTacToeDrawOfferReq
 import game.proto.TicTacToeDrawRespondReq
@@ -32,50 +31,50 @@ class TicTacToeService : IService {
     /*
      功能：处理客户端开始匹配请求。
      */
-    suspend fun handleMatchStart(player: Player, request: TicTacToeMatchStartReq) {
-        ticTacToeManager.handleMatchStart(player, request)
+    suspend fun handleMatchStart(playerActor: PlayerActor, request: TicTacToeMatchStartReq) {
+        ticTacToeManager.handleMatchStart(playerActor, request)
     }
 
     /*
      功能：处理客户端取消匹配请求。
      */
-    suspend fun handleMatchCancel(player: Player, request: TicTacToeMatchCancelReq) {
-        ticTacToeManager.handleMatchCancel(player, request)
+    suspend fun handleMatchCancel(playerActor: PlayerActor, request: TicTacToeMatchCancelReq) {
+        ticTacToeManager.handleMatchCancel(playerActor, request)
     }
 
     /*
      功能：处理客户端落子请求。
      */
-    suspend fun handleMove(player: Player, request: TicTacToeMoveReq) {
-        ticTacToeManager.handleMove(player, request)
+    suspend fun handleMove(playerActor: PlayerActor, request: TicTacToeMoveReq) {
+        ticTacToeManager.handleMove(playerActor, request)
     }
 
     /*
      功能：处理客户端认输请求。
      */
-    suspend fun handleResign(player: Player, request: TicTacToeResignReq) {
-        ticTacToeManager.handleResign(player, request)
+    suspend fun handleResign(playerActor: PlayerActor, request: TicTacToeResignReq) {
+        ticTacToeManager.handleResign(playerActor, request)
     }
 
     /*
      功能：处理客户端发起求和请求。
      */
-    suspend fun handleDrawOffer(player: Player, request: TicTacToeDrawOfferReq) {
-        ticTacToeManager.handleDrawOffer(player, request)
+    suspend fun handleDrawOffer(playerActor: PlayerActor, request: TicTacToeDrawOfferReq) {
+        ticTacToeManager.handleDrawOffer(playerActor, request)
     }
 
     /*
      功能：处理客户端回应求和请求。
      */
-    suspend fun handleDrawRespond(player: Player, request: TicTacToeDrawRespondReq) {
-        ticTacToeManager.handleDrawRespond(player, request)
+    suspend fun handleDrawRespond(playerActor: PlayerActor, request: TicTacToeDrawRespondReq) {
+        ticTacToeManager.handleDrawRespond(playerActor, request)
     }
 
     /*
      功能：处理客户端查询井字棋历史战绩列表请求。
      */
-    suspend fun handleRecordList(player: Player, request: TicTacToeRecordListReq) {
-        ticTacToeManager.handleRecordList(player, request)
+    suspend fun handleRecordList(playerActor: PlayerActor, request: TicTacToeRecordListReq) {
+        ticTacToeManager.handleRecordList(playerActor, request)
     }
 
     /*

@@ -18,7 +18,6 @@ import game.game.modules.event.model.PlayerLoginEventData
 import game.game.modules.event.model.PlayerSyncModuleDataEventData
 import game.game.modules.player.actor.PlayerActor
 import game.game.modules.player.actor.PlayerActorState
-import game.game.modules.player.model.Player
 import game.game.modules.session.SessionService
 import game.proto.ErrorCode
 import game.proto.GameType
@@ -103,14 +102,14 @@ class PlayerManager : IService {
             dbPlayer
         }
 
-        val player = Player(
+        val state = PlayerActorState(
             playerId = playerId,
             sessionId = ask.sessionId,
             dbPlayer = syncedDbPlayer,
             lastSavedPlayer = existing ?: syncedDbPlayer,
             lastSavedAtMillis = nowMillis,
         )
-        actor.state = PlayerActorState(player)
+        actor.state = state
 
         // 向 Center 登记在线路由
         val selfGameNodeId = NodeContext.selfNodeIdValue
@@ -118,9 +117,9 @@ class PlayerManager : IService {
             stub.playerOnline(
                 CenterPlayerOnlineAsk.newBuilder()
                     .setPlayerId(playerId)
-                    .setNickname(player.dbPlayer.nickname)
+                    .setNickname(state.dbPlayer.nickname)
                     .setGameNodeId(selfGameNodeId)
-                    .setSectorId(player.dbPlayer.sectorId)
+                    .setSectorId(state.dbPlayer.sectorId)
                     .build(),
             )
         }
@@ -133,53 +132,53 @@ class PlayerManager : IService {
         }
         val inRoom = roomCheck != null && roomCheck.inRoom
         if (inRoom) {
-            player.activeRoomId = roomCheck.roomId
-            player.activeRoomNodeId = roomCheck.roomNodeId
+            state.activeRoomId = roomCheck.roomId
+            state.activeRoomNodeId = roomCheck.roomNodeId
         }
 
         // 1. 下发 PlayerLoginResp
         sendToPlayer(
-            player,
+            actor,
             PlayerLoginResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setPlayer(player.toPlayerBrief(online = true))
-                .setSectorId(player.dbPlayer.sectorId)
+                .setPlayer(state.toPlayerBrief(online = true))
+                .setSectorId(state.dbPlayer.sectorId)
                 .setServerTime(nowMillis)
                 .build(),
         )
 
         // 2. 发布三段登录事件：初始化 -> 模块数据同步 -> 推送登录完成 -> 同步后处理
-        eventService.sendEventData(PlayerLoginEventData(player))
-        eventService.sendEventData(PlayerSyncModuleDataEventData(player = player, login = true, newDay = isNewDay))
+        eventService.sendEventData(PlayerLoginEventData(actor))
+        eventService.sendEventData(PlayerSyncModuleDataEventData(playerActor = actor, login = true, newDay = isNewDay))
         sendToPlayer(
-            player,
+            actor,
             PlayerLoginFinishPush.newBuilder()
                 .setPlayerId(playerId)
                 .setInRoom(inRoom)
-                .setRoomId(player.activeRoomId)
+                .setRoomId(state.activeRoomId)
                 .setGameType(if (inRoom) GameType.GameTicTacToe else GameType.GameUnknown)
                 .build(),
         )
-        eventService.sendEventData(PlayerLoginAfterSyncEventData(player))
+        eventService.sendEventData(PlayerLoginAfterSyncEventData(actor))
 
         // 3. 若处于未结束对局中，向目标 Room 发起断线重连并自动推送全量棋盘快照
         if (inRoom) {
-            val reconnectAnswer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+            val reconnectAnswer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
                 stub.playerReconnect(
                     RoomTicTacToeReconnectAsk.newBuilder()
-                        .setRoomId(player.activeRoomId)
+                        .setRoomId(state.activeRoomId)
                         .setPlayerId(playerId)
-                        .setNickname(player.dbPlayer.nickname)
+                        .setNickname(state.dbPlayer.nickname)
                         .setNewGameNodeId(selfGameNodeId)
                         .build(),
                 )
             }
             if (reconnectAnswer == null || !reconnectAnswer.ok) {
-                player.clearActiveRoom()
+                state.clearActiveRoom()
             }
         }
 
-        logger.info { "玩家角色登录完成: playerId=$playerId, nickname=${player.dbPlayer.nickname}, inRoom=$inRoom" }
+        logger.info { "玩家角色登录完成: playerId=$playerId, nickname=${state.dbPlayer.nickname}, inRoom=$inRoom" }
         return PlayerLoginAnswer.newBuilder().setOk(true).build()
     }
 
@@ -190,38 +189,38 @@ class PlayerManager : IService {
         if (!actor.hasState()) {
             return PlayerClientMsgAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
-        if (player.sessionId != ask.sessionId) {
+        val state = actor.state
+        if (state.sessionId != ask.sessionId) {
             return PlayerClientMsgAnswer.newBuilder().setOk(false).build()
         }
 
-        val handler = playerRequestRegistry.find<Player>(ask.msgId)
+        val handler = playerRequestRegistry.find<PlayerActor>(ask.msgId)
         if (handler == null) {
             val invalidPacket = ClientMsgProtocol.buildInvalidRequestReply(ask.msgId)
             sessionService.postSendRaw(
-                sessionId = player.sessionId,
+                sessionId = state.sessionId,
                 msgId = invalidPacket.msgId,
                 body = invalidPacket.body,
-                accountId = player.dbPlayer.accountId,
-                playerId = player.playerId,
+                accountId = state.dbPlayer.accountId,
+                playerId = state.playerId,
             )
             return PlayerClientMsgAnswer.newBuilder().setOk(false).build()
         }
 
         val dispatched = handler.dispatchPlayerRequest(
-            owner = player,
+            owner = actor,
             body = ask.body,
-            accountId = player.dbPlayer.accountId,
-            playerId = player.playerId,
+            accountId = state.dbPlayer.accountId,
+            playerId = state.playerId,
         )
         if (!dispatched) {
             val invalidPacket = ClientMsgProtocol.buildInvalidRequestReply(ask.msgId)
             sessionService.postSendRaw(
-                sessionId = player.sessionId,
+                sessionId = state.sessionId,
                 msgId = invalidPacket.msgId,
                 body = invalidPacket.body,
-                accountId = player.dbPlayer.accountId,
-                playerId = player.playerId,
+                accountId = state.dbPlayer.accountId,
+                playerId = state.playerId,
             )
         }
         return PlayerClientMsgAnswer.newBuilder().setOk(true).build()
@@ -234,11 +233,11 @@ class PlayerManager : IService {
         if (!actor.hasState()) {
             return PlayerHeartbeatAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
+        val state = actor.state
         val nowMillis = GameClock.nowMillis()
         val intervalMillis = AccountConfigModule.playerSaveIntervalSec * 1000L
-        if (nowMillis - player.lastSavedAtMillis >= intervalMillis && player.dbPlayer != player.lastSavedPlayer) {
-            savePlayerIfDirty(player, force = false)
+        if (nowMillis - state.lastSavedAtMillis >= intervalMillis && state.dbPlayer != state.lastSavedPlayer) {
+            savePlayerIfDirty(state, force = false)
         }
         return PlayerHeartbeatAnswer.newBuilder().setOk(true).build()
     }
@@ -250,24 +249,24 @@ class PlayerManager : IService {
         if (!actor.hasState()) {
             return PlayerCheckDayAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
+        val state = actor.state
         val currentBusinessDay = currentShanghaiDate()
-        val lastSyncDay = player.dbPlayer.lastModuleSyncDay
+        val lastSyncDay = state.dbPlayer.lastModuleSyncDay
         if (lastSyncDay == currentBusinessDay) {
             return PlayerCheckDayAnswer.newBuilder().setOk(true).build()
         }
         val isNewDay = lastSyncDay == null || currentBusinessDay > lastSyncDay
-        player.dbPlayer = player.dbPlayer.copy(lastModuleSyncDay = currentBusinessDay)
+        state.dbPlayer = state.dbPlayer.copy(lastModuleSyncDay = currentBusinessDay)
         eventService.sendEventData(
-            PlayerSyncModuleDataEventData(player = player, login = false, newDay = isNewDay),
+            PlayerSyncModuleDataEventData(playerActor = actor, login = false, newDay = isNewDay),
         ) { subscriberClass, exception ->
-            logger.error(exception) { "在线跨天模块刷新异常: playerId=${player.playerId}, module=${subscriberClass.simpleName}" }
+            logger.error(exception) { "在线跨天模块刷新异常: playerId=${state.playerId}, module=${subscriberClass.simpleName}" }
         }
         sendToPlayer(
-            player,
+            actor,
             PlayerDayChangedPush.newBuilder()
                 .setServerTime(GameClock.nowMillis())
-                .setPlayer(player.toPlayerBrief(online = true))
+                .setPlayer(state.toPlayerBrief(online = true))
                 .build(),
         )
         return PlayerCheckDayAnswer.newBuilder().setOk(true).build()
@@ -280,13 +279,13 @@ class PlayerManager : IService {
         if (!actor.hasState()) {
             return GamePushPlayerAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
+        val state = actor.state
         sessionService.postSendRaw(
-            sessionId = player.sessionId,
+            sessionId = state.sessionId,
             msgId = ask.msgId,
             body = ask.body,
-            accountId = player.dbPlayer.accountId,
-            playerId = player.playerId,
+            accountId = state.dbPlayer.accountId,
+            playerId = state.playerId,
         )
         return GamePushPlayerAnswer.newBuilder().setOk(true).build()
     }
@@ -298,13 +297,13 @@ class PlayerManager : IService {
         if (!actor.hasState()) {
             return GameBroadcastAnswer.newBuilder().setDeliveredCount(0).build()
         }
-        val player = actor.state.player
+        val state = actor.state
         sessionService.postSendRaw(
-            sessionId = player.sessionId,
+            sessionId = state.sessionId,
             msgId = ask.msgId,
             body = ask.body,
-            accountId = player.dbPlayer.accountId,
-            playerId = player.playerId,
+            accountId = state.dbPlayer.accountId,
+            playerId = state.playerId,
         )
         return GameBroadcastAnswer.newBuilder().setDeliveredCount(1).build()
     }
@@ -317,11 +316,11 @@ class PlayerManager : IService {
             actor.close()
             return PlayerLogoutAnswer.newBuilder().setOk(true).build()
         }
-        val player = actor.state.player
-        if (ask.sessionId != 0L && player.sessionId != ask.sessionId) {
+        val state = actor.state
+        if (ask.sessionId != 0L && state.sessionId != ask.sessionId) {
             return PlayerLogoutAnswer.newBuilder().setOk(false).build()
         }
-        cleanupAndStop(actor, player)
+        cleanupAndStop(actor)
         return PlayerLogoutAnswer.newBuilder().setOk(true).build()
     }
 
@@ -330,7 +329,7 @@ class PlayerManager : IService {
      */
     suspend fun handlePlayerShutdown(actor: PlayerActor, ask: PlayerShutdownAsk): PlayerShutdownAnswer {
         if (actor.hasState()) {
-            cleanupAndStop(actor, actor.state.player)
+            cleanupAndStop(actor)
         } else {
             actor.close()
         }
@@ -340,11 +339,12 @@ class PlayerManager : IService {
     /*
      功能：向玩家推送最新 PlayerInfoPush（战绩或档案变化时调用）。
      */
-    fun pushPlayerInfo(player: Player) {
+    fun pushPlayerInfo(playerActor: PlayerActor) {
+        val state = playerActor.state
         sendToPlayer(
-            player,
+            playerActor,
             PlayerInfoPush.newBuilder()
-                .setPlayer(player.toPlayerBrief(online = true))
+                .setPlayer(state.toPlayerBrief(online = true))
                 .build(),
         )
     }
@@ -352,24 +352,26 @@ class PlayerManager : IService {
     /*
      功能：向指定玩家当前会话发送结构化下行消息。
      */
-    fun sendToPlayer(player: Player, message: Message) {
+    fun sendToPlayer(playerActor: PlayerActor, message: Message) {
+        val state = playerActor.state
         sessionService.postSendMessage(
-            sessionId = player.sessionId,
+            sessionId = state.sessionId,
             message = message,
-            accountId = player.dbPlayer.accountId,
-            playerId = player.playerId,
+            accountId = state.dbPlayer.accountId,
+            playerId = state.playerId,
         )
     }
 
-    private suspend fun cleanupAndStop(actor: PlayerActor, player: Player) {
-        if (player.isInRoom()) {
-            val roomId = player.activeRoomId
-            val roomNodeId = player.activeRoomNodeId
+    private suspend fun cleanupAndStop(actor: PlayerActor) {
+        val state = actor.state
+        if (state.isInRoom()) {
+            val roomId = state.activeRoomId
+            val roomNodeId = state.activeRoomNodeId
             Cluster.postTicTacToeRoom(NodeId(roomNodeId)) { stub ->
                 stub.playerOffline(
                     RoomTicTacToeOfflineAsk.newBuilder()
                         .setRoomId(roomId)
-                        .setPlayerId(player.playerId)
+                        .setPlayerId(state.playerId)
                         .build(),
                 )
             }
@@ -378,30 +380,30 @@ class PlayerManager : IService {
         Cluster.postCenter { stub ->
             stub.playerOffline(
                 CenterPlayerOfflineAsk.newBuilder()
-                    .setPlayerId(player.playerId)
+                    .setPlayerId(state.playerId)
                     .setGameNodeId(selfGameNodeId)
                     .build(),
             )
         }
-        player.dbPlayer = player.dbPlayer.copy(lastLogoutAt = GameClock.now())
-        savePlayerIfDirty(player, force = true)
+        state.dbPlayer = state.dbPlayer.copy(lastLogoutAt = GameClock.now())
+        savePlayerIfDirty(state, force = true)
         actor.close()
     }
 
-    private suspend fun savePlayerIfDirty(player: Player, force: Boolean) {
-        if (!force && player.dbPlayer == player.lastSavedPlayer) {
+    private suspend fun savePlayerIfDirty(state: PlayerActorState, force: Boolean) {
+        if (!force && state.dbPlayer == state.lastSavedPlayer) {
             return
         }
         val maxRetries = if (force) 3 else 1
         repeat(maxRetries) { attempt ->
             try {
-                if (Db.dbPlayer.replace(player.dbPlayer)) {
-                    player.lastSavedPlayer = player.dbPlayer
-                    player.lastSavedAtMillis = GameClock.nowMillis()
+                if (Db.dbPlayer.replace(state.dbPlayer)) {
+                    state.lastSavedPlayer = state.dbPlayer
+                    state.lastSavedAtMillis = GameClock.nowMillis()
                     return
                 }
             } catch (exception: Throwable) {
-                logger.error(exception) { "保存 DbPlayer 失败: playerId=${player.playerId}, attempt=${attempt + 1}" }
+                logger.error(exception) { "保存 DbPlayer 失败: playerId=${state.playerId}, attempt=${attempt + 1}" }
             }
             if (attempt + 1 < maxRetries) {
                 delay(100L * (attempt + 1))

@@ -10,7 +10,6 @@ import game.common.service.IService
 import game.common.service.SingletonFactory
 import game.game.modules.player.PlayerService
 import game.game.modules.player.actor.PlayerActor
-import game.game.modules.player.model.Player
 import game.proto.ErrorCode
 import game.proto.TicTacToeDrawOfferReq
 import game.proto.TicTacToeDrawOfferResp
@@ -54,161 +53,168 @@ class TicTacToeManager : IService {
     /*
      功能：处理玩家发起井字棋匹配请求，校验状态后经 gRPC 投递 Center。
      */
-    suspend fun handleMatchStart(player: Player, request: TicTacToeMatchStartReq) {
-        if (player.isInRoom()) {
+    suspend fun handleMatchStart(playerActor: PlayerActor, request: TicTacToeMatchStartReq) {
+        val state = playerActor.state
+        if (state.isInRoom()) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeMatchStartResp.newBuilder().setCode(ErrorCode.TicTacToeAlreadyInRoom).build(),
             )
             return
         }
-        if (player.matchingTicTacToe) {
+        if (state.matchingTicTacToe) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeMatchStartResp.newBuilder().setCode(ErrorCode.TicTacToeAlreadyMatching).build(),
             )
             return
         }
 
-        player.matchingTicTacToe = true
+        state.matchingTicTacToe = true
         val answer = Cluster.callCenter { stub ->
             stub.ticTacToeMatchStart(
                 CenterTicTacToeMatchStartAsk.newBuilder()
-                    .setPlayerId(player.playerId)
-                    .setNickname(player.dbPlayer.nickname)
+                    .setPlayerId(state.playerId)
+                    .setNickname(state.dbPlayer.nickname)
                     .setGameNodeId(NodeContext.selfNodeIdValue)
                     .build(),
             )
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
         if (code != ErrorCode.ErrOk) {
-            player.matchingTicTacToe = false
+            state.matchingTicTacToe = false
         }
-        playerService.sendToPlayer(player, TicTacToeMatchStartResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeMatchStartResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理玩家取消井字棋匹配请求。
      */
-    suspend fun handleMatchCancel(player: Player, request: TicTacToeMatchCancelReq) {
-        if (!player.matchingTicTacToe) {
+    suspend fun handleMatchCancel(playerActor: PlayerActor, request: TicTacToeMatchCancelReq) {
+        val state = playerActor.state
+        if (!state.matchingTicTacToe) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeMatchCancelResp.newBuilder().setCode(ErrorCode.TicTacToeNotMatching).build(),
             )
             return
         }
         val answer = Cluster.callCenter { stub ->
             stub.ticTacToeMatchCancel(
-                CenterTicTacToeMatchCancelAsk.newBuilder().setPlayerId(player.playerId).build(),
+                CenterTicTacToeMatchCancelAsk.newBuilder().setPlayerId(state.playerId).build(),
             )
         }
         if (answer != null && answer.removed) {
-            player.matchingTicTacToe = false
+            state.matchingTicTacToe = false
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
-        playerService.sendToPlayer(player, TicTacToeMatchCancelResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeMatchCancelResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理玩家落子请求并经 gRPC 转发至所在 Room 节点。
      */
-    suspend fun handleMove(player: Player, request: TicTacToeMoveReq) {
-        if (!player.isInRoom()) {
+    suspend fun handleMove(playerActor: PlayerActor, request: TicTacToeMoveReq) {
+        val state = playerActor.state
+        if (!state.isInRoom()) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeMoveResp.newBuilder().setCode(ErrorCode.TicTacToeNotInRoom).build(),
             )
             return
         }
-        val answer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+        val answer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
             stub.move(
                 RoomTicTacToeMoveAsk.newBuilder()
-                    .setRoomId(player.activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setRoomId(state.activeRoomId)
+                    .setPlayerId(state.playerId)
                     .setIndex(request.index)
                     .build(),
             )
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
-        playerService.sendToPlayer(player, TicTacToeMoveResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeMoveResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理玩家主动认输请求并转发至所在 Room 节点。
      */
-    suspend fun handleResign(player: Player, request: TicTacToeResignReq) {
-        if (!player.isInRoom()) {
+    suspend fun handleResign(playerActor: PlayerActor, request: TicTacToeResignReq) {
+        val state = playerActor.state
+        if (!state.isInRoom()) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeResignResp.newBuilder().setCode(ErrorCode.TicTacToeNotInRoom).build(),
             )
             return
         }
-        val answer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+        val answer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
             stub.resign(
                 RoomTicTacToeResignAsk.newBuilder()
-                    .setRoomId(player.activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setRoomId(state.activeRoomId)
+                    .setPlayerId(state.playerId)
                     .build(),
             )
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
-        playerService.sendToPlayer(player, TicTacToeResignResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeResignResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理玩家发起求和请求并转发至所在 Room 节点。
      */
-    suspend fun handleDrawOffer(player: Player, request: TicTacToeDrawOfferReq) {
-        if (!player.isInRoom()) {
+    suspend fun handleDrawOffer(playerActor: PlayerActor, request: TicTacToeDrawOfferReq) {
+        val state = playerActor.state
+        if (!state.isInRoom()) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeDrawOfferResp.newBuilder().setCode(ErrorCode.TicTacToeNotInRoom).build(),
             )
             return
         }
-        val answer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+        val answer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
             stub.offerDraw(
                 RoomTicTacToeDrawOfferAsk.newBuilder()
-                    .setRoomId(player.activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setRoomId(state.activeRoomId)
+                    .setPlayerId(state.playerId)
                     .build(),
             )
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
-        playerService.sendToPlayer(player, TicTacToeDrawOfferResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeDrawOfferResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：处理玩家回应求和请求并转发至所在 Room 节点。
      */
-    suspend fun handleDrawRespond(player: Player, request: TicTacToeDrawRespondReq) {
-        if (!player.isInRoom()) {
+    suspend fun handleDrawRespond(playerActor: PlayerActor, request: TicTacToeDrawRespondReq) {
+        val state = playerActor.state
+        if (!state.isInRoom()) {
             playerService.sendToPlayer(
-                player,
+                playerActor,
                 TicTacToeDrawRespondResp.newBuilder().setCode(ErrorCode.TicTacToeNotInRoom).build(),
             )
             return
         }
-        val answer = Cluster.callTicTacToeRoom(NodeId(player.activeRoomNodeId)) { stub ->
+        val answer = Cluster.callTicTacToeRoom(NodeId(state.activeRoomNodeId)) { stub ->
             stub.respondDraw(
                 RoomTicTacToeDrawRespondAsk.newBuilder()
-                    .setRoomId(player.activeRoomId)
-                    .setPlayerId(player.playerId)
+                    .setRoomId(state.activeRoomId)
+                    .setPlayerId(state.playerId)
                     .setAccept(request.accept)
                     .build(),
             )
         }
         val code = answer?.code ?: ErrorCode.ErrServiceUnavailable
-        playerService.sendToPlayer(player, TicTacToeDrawRespondResp.newBuilder().setCode(code).build())
+        playerService.sendToPlayer(playerActor, TicTacToeDrawRespondResp.newBuilder().setCode(code).build())
     }
 
     /*
      功能：查询玩家最近的井字棋历史对局记录并返回。
      */
-    suspend fun handleRecordList(player: Player, request: TicTacToeRecordListReq) {
-        val dbRecords = ticTacToeRecordService.listPlayerRecords(player.playerId)
+    suspend fun handleRecordList(playerActor: PlayerActor, request: TicTacToeRecordListReq) {
+        val state = playerActor.state
+        val dbRecords = ticTacToeRecordService.listPlayerRecords(state.playerId)
         val respBuilder = TicTacToeRecordListResp.newBuilder().setCode(ErrorCode.ErrOk)
         for (record in dbRecords) {
             respBuilder.addRecords(
@@ -227,7 +233,7 @@ class TicTacToeManager : IService {
                     .build(),
             )
         }
-        playerService.sendToPlayer(player, respBuilder.build())
+        playerService.sendToPlayer(playerActor, respBuilder.build())
     }
 
     /*
@@ -240,13 +246,13 @@ class TicTacToeManager : IService {
         if (!actor.hasState()) {
             return GameTicTacToeMatchSuccessAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
-        player.matchingTicTacToe = false
-        player.activeRoomId = ask.roomId
-        player.activeRoomNodeId = ask.roomNodeId
+        val state = actor.state
+        state.matchingTicTacToe = false
+        state.activeRoomId = ask.roomId
+        state.activeRoomNodeId = ask.roomNodeId
 
         playerService.sendToPlayer(
-            player,
+            actor,
             TicTacToeMatchSuccessPush.newBuilder()
                 .setRoomId(ask.roomId)
                 .setOpponentId(ask.opponentId)
@@ -267,13 +273,13 @@ class TicTacToeManager : IService {
         if (!actor.hasState()) {
             return GameTicTacToeSettleAnswer.newBuilder().setOk(false).build()
         }
-        val player = actor.state.player
-        if (player.activeRoomId == ask.roomId) {
-            player.clearActiveRoom()
+        val state = actor.state
+        if (state.activeRoomId == ask.roomId) {
+            state.clearActiveRoom()
         }
-        val updatedStats = applyOutcome(player.dbPlayer.ticTacToeStats, ask.outcome)
-        player.dbPlayer = player.dbPlayer.copy(ticTacToeStats = updatedStats)
-        playerService.pushPlayerInfo(player)
+        val updatedStats = applyOutcome(state.dbPlayer.ticTacToeStats, ask.outcome)
+        state.dbPlayer = state.dbPlayer.copy(ticTacToeStats = updatedStats)
+        playerService.pushPlayerInfo(actor)
         return GameTicTacToeSettleAnswer.newBuilder().setOk(true).build()
     }
 
