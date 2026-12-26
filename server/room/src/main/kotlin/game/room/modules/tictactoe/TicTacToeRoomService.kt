@@ -113,75 +113,90 @@ class TicTacToeRoomService : IService {
     /*
      功能：邮箱内执行创建井字棋房间逻辑。
      */
-    suspend fun handleRoomCreate(actor: TicTacToeRoomActor, ask: RoomTicTacToeCreateAsk): RoomTicTacToeCreateAnswer {
-        return ticTacToeRoomManager.handleRoomCreate(actor, ask)
+    suspend fun handleRoomCreate(
+        ticTacToeRoomActor: TicTacToeRoomActor,
+        ask: RoomTicTacToeCreateAsk,
+    ): RoomTicTacToeCreateAnswer {
+        return ticTacToeRoomManager.handleRoomCreate(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行落子逻辑。
      */
-    suspend fun handleRoomMove(actor: TicTacToeRoomActor, ask: RoomTicTacToeMoveAsk): RoomTicTacToeMoveAnswer {
-        return ticTacToeRoomManager.handleRoomMove(actor, ask)
+    suspend fun handleRoomMove(
+        ticTacToeRoomActor: TicTacToeRoomActor,
+        ask: RoomTicTacToeMoveAsk,
+    ): RoomTicTacToeMoveAnswer {
+        return ticTacToeRoomManager.handleRoomMove(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行认输逻辑。
      */
-    suspend fun handleRoomResign(actor: TicTacToeRoomActor, ask: RoomTicTacToeResignAsk): RoomTicTacToeResignAnswer {
-        return ticTacToeRoomManager.handleRoomResign(actor, ask)
+    suspend fun handleRoomResign(
+        ticTacToeRoomActor: TicTacToeRoomActor,
+        ask: RoomTicTacToeResignAsk,
+    ): RoomTicTacToeResignAnswer {
+        return ticTacToeRoomManager.handleRoomResign(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行发起求和逻辑。
      */
     suspend fun handleRoomOfferDraw(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeDrawOfferAsk,
     ): RoomTicTacToeDrawOfferAnswer {
-        return ticTacToeRoomManager.handleRoomOfferDraw(actor, ask)
+        return ticTacToeRoomManager.handleRoomOfferDraw(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行回应求和逻辑。
      */
     suspend fun handleRoomRespondDraw(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeDrawRespondAsk,
     ): RoomTicTacToeDrawRespondAnswer {
-        return ticTacToeRoomManager.handleRoomRespondDraw(actor, ask)
+        return ticTacToeRoomManager.handleRoomRespondDraw(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行房内聊天逻辑。
      */
-    suspend fun handleRoomSendChat(actor: TicTacToeRoomActor, ask: RoomTicTacToeChatAsk): RoomTicTacToeChatAnswer {
-        return ticTacToeRoomManager.handleRoomSendChat(actor, ask)
+    suspend fun handleRoomSendChat(
+        ticTacToeRoomActor: TicTacToeRoomActor,
+        ask: RoomTicTacToeChatAsk,
+    ): RoomTicTacToeChatAnswer {
+        return ticTacToeRoomManager.handleRoomSendChat(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行玩家掉线处理逻辑。
      */
     suspend fun handleRoomPlayerOffline(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeOfflineAsk,
     ): RoomTicTacToeOfflineAnswer {
-        return ticTacToeRoomManager.handleRoomPlayerOffline(actor, ask)
+        return ticTacToeRoomManager.handleRoomPlayerOffline(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行玩家重连恢复逻辑。
      */
     suspend fun handleRoomPlayerReconnect(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeReconnectAsk,
     ): RoomTicTacToeReconnectAnswer {
-        return ticTacToeRoomManager.handleRoomPlayerReconnect(actor, ask)
+        return ticTacToeRoomManager.handleRoomPlayerReconnect(ticTacToeRoomActor, ask)
     }
 
     /*
      功能：邮箱内执行停服清理逻辑。
      */
-    suspend fun handleRoomShutdown(actor: TicTacToeRoomActor, ask: RoomShutdownAsk): RoomShutdownAnswer {
-        return ticTacToeRoomManager.handleRoomShutdown(actor, ask)
+    suspend fun handleRoomShutdown(
+        ticTacToeRoomActor: TicTacToeRoomActor,
+        ask: RoomShutdownAsk,
+    ): RoomShutdownAnswer {
+        return ticTacToeRoomManager.handleRoomShutdown(ticTacToeRoomActor, ask)
     }
 }

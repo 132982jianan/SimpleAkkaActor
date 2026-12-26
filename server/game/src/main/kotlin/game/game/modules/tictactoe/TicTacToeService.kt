@@ -103,19 +103,19 @@ class TicTacToeService : IService {
      功能：邮箱内处理匹配成功通知。
      */
     fun handleMatchSuccessNotify(
-        actor: PlayerActor,
+        playerActor: PlayerActor,
         ask: GameTicTacToeMatchSuccessAsk,
     ): GameTicTacToeMatchSuccessAnswer {
-        return ticTacToeManager.handleMatchSuccessNotify(actor, ask)
+        return ticTacToeManager.handleMatchSuccessNotify(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理终局结算通知。
      */
     fun handleSettleNotify(
-        actor: PlayerActor,
+        playerActor: PlayerActor,
         ask: GameTicTacToeSettleAsk,
     ): GameTicTacToeSettleAnswer {
-        return ticTacToeManager.handleSettleNotify(actor, ask)
+        return ticTacToeManager.handleSettleNotify(playerActor, ask)
     }
 }

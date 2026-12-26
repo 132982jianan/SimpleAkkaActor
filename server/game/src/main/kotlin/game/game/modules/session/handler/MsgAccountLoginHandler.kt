@@ -13,7 +13,7 @@ class MsgAccountLoginHandler : AbsPlayerRequestHandler<SessionActor, AccountLogi
     private val sessionService: SessionService
         get() = SingletonFactory.getInst(SessionService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: SessionActor, request: AccountLoginReq) {
-        sessionService.handleAccountLogin(owner, request)
+    override suspend fun handlePlayerRequest(sessionActor: SessionActor, request: AccountLoginReq) {
+        sessionService.handleAccountLogin(sessionActor, request)
     }
 }

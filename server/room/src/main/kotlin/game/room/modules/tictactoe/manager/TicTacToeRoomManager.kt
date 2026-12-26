@@ -64,7 +64,7 @@ class TicTacToeRoomManager : IService {
      功能：处理创建井字棋房间请求，初始化棋盘并立即向双方下发开局全量快照。
      */
     suspend fun handleRoomCreate(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeCreateAsk,
     ): RoomTicTacToeCreateAnswer {
         val board = TicTacToeBoard(
@@ -77,7 +77,7 @@ class TicTacToeRoomManager : IService {
             oGameNodeId = ask.oGameNodeId,
             startedAtMillis = GameClock.nowMillis(),
         )
-        actor.state = TicTacToeRoomActorState(board)
+        ticTacToeRoomActor.state = TicTacToeRoomActorState(board)
         val snapshotPush = board.buildSnapshotPush()
         pushToBoth(board, snapshotPush)
         logger.info {
@@ -90,10 +90,10 @@ class TicTacToeRoomManager : IService {
      功能：处理玩家落子请求，校验回合与落点、广播落子并按需触发终局结算。
      */
     suspend fun handleRoomMove(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeMoveAsk,
     ): RoomTicTacToeMoveAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished) {
             return RoomTicTacToeMoveAnswer.newBuilder().setCode(ErrorCode.TicTacToeRoomFinished).build()
         }
@@ -133,7 +133,7 @@ class TicTacToeRoomManager : IService {
             } else {
                 0L
             }
-            settleAndCloseRoom(actor, board, winnerPiece, winnerPlayerId, gameOverReason, winningLine)
+            settleAndCloseRoom(ticTacToeRoomActor, board, winnerPiece, winnerPlayerId, gameOverReason, winningLine)
         }
         return RoomTicTacToeMoveAnswer.newBuilder().setCode(ErrorCode.ErrOk).build()
     }
@@ -142,10 +142,10 @@ class TicTacToeRoomManager : IService {
      功能：处理玩家主动认输请求，直接判定对手获胜并触发终局结算。
      */
     suspend fun handleRoomResign(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeResignAsk,
     ): RoomTicTacToeResignAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished) {
             return RoomTicTacToeResignAnswer.newBuilder().setCode(ErrorCode.TicTacToeRoomFinished).build()
         }
@@ -157,7 +157,7 @@ class TicTacToeRoomManager : IService {
         board.finished = true
         board.currentTurn = TicTacToePiece.PieceNone
         settleAndCloseRoom(
-            actor = actor,
+            ticTacToeRoomActor = ticTacToeRoomActor,
             board = board,
             winnerPiece = winnerPiece,
             winnerPlayerId = winnerId,
@@ -171,10 +171,10 @@ class TicTacToeRoomManager : IService {
      功能：处理玩家发起求和请求，向对手推送求和弹窗通知。
      */
     suspend fun handleRoomOfferDraw(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeDrawOfferAsk,
     ): RoomTicTacToeDrawOfferAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished) {
             return RoomTicTacToeDrawOfferAnswer.newBuilder().setCode(ErrorCode.TicTacToeRoomFinished).build()
         }
@@ -199,10 +199,10 @@ class TicTacToeRoomManager : IService {
      功能：处理对手回应求和请求，同意则直接协议和棋结算，拒绝则清空求和态并通知双方。
      */
     suspend fun handleRoomRespondDraw(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeDrawRespondAsk,
     ): RoomTicTacToeDrawRespondAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished) {
             return RoomTicTacToeDrawRespondAnswer.newBuilder().setCode(ErrorCode.TicTacToeRoomFinished).build()
         }
@@ -221,7 +221,7 @@ class TicTacToeRoomManager : IService {
             board.finished = true
             board.currentTurn = TicTacToePiece.PieceNone
             settleAndCloseRoom(
-                actor = actor,
+                ticTacToeRoomActor = ticTacToeRoomActor,
                 board = board,
                 winnerPiece = TicTacToePiece.PieceNone,
                 winnerPlayerId = 0L,
@@ -243,10 +243,10 @@ class TicTacToeRoomManager : IService {
      功能：处理房内聊天消息，写入内存近 50 条缓存并推送给对局双方。
      */
     suspend fun handleRoomSendChat(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeChatAsk,
     ): RoomTicTacToeChatAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (!board.containsPlayer(ask.senderId)) {
             return RoomTicTacToeChatAnswer.newBuilder().setCode(ErrorCode.ChatNotInRoom).build()
         }
@@ -278,10 +278,10 @@ class TicTacToeRoomManager : IService {
      功能：处理玩家掉线通知，仅更新在线态并告知对手，绝不判负绝不毁房。
      */
     suspend fun handleRoomPlayerOffline(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeOfflineAsk,
     ): RoomTicTacToeOfflineAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished || !board.containsPlayer(ask.playerId)) {
             return RoomTicTacToeOfflineAnswer.newBuilder().setOk(false).build()
         }
@@ -300,10 +300,10 @@ class TicTacToeRoomManager : IService {
      功能：处理玩家重连请求，更新最新 Game 节点路由、通知对手并下发全量棋盘快照恢复续弈。
      */
     suspend fun handleRoomPlayerReconnect(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomTicTacToeReconnectAsk,
     ): RoomTicTacToeReconnectAnswer {
-        val board = actor.state.board
+        val board = ticTacToeRoomActor.state.board
         if (board.finished || !board.containsPlayer(ask.playerId)) {
             return RoomTicTacToeReconnectAnswer.newBuilder().setOk(false).build()
         }
@@ -328,11 +328,11 @@ class TicTacToeRoomManager : IService {
      功能：处理 Room 节点优雅停服广播，通知 Center 清理纯内存房间路由并停止 Actor。
      */
     suspend fun handleRoomShutdown(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         ask: RoomShutdownAsk,
     ): RoomShutdownAnswer {
-        if (actor.hasState()) {
-            val board = actor.state.board
+        if (ticTacToeRoomActor.hasState()) {
+            val board = ticTacToeRoomActor.state.board
             if (!board.finished) {
                 board.finished = true
                 Cluster.postCenter { stub ->
@@ -346,12 +346,12 @@ class TicTacToeRoomManager : IService {
                 }
             }
         }
-        actor.close()
+        ticTacToeRoomActor.close()
         return RoomShutdownAnswer.newBuilder().setOk(true).build()
     }
 
     private suspend fun settleAndCloseRoom(
-        actor: TicTacToeRoomActor,
+        ticTacToeRoomActor: TicTacToeRoomActor,
         board: TicTacToeBoard,
         winnerPiece: TicTacToePiece,
         winnerPlayerId: Long,
@@ -411,7 +411,7 @@ class TicTacToeRoomManager : IService {
                     .build(),
             )
         }
-        actor.close()
+        ticTacToeRoomActor.close()
         logger.info {
             "井字棋对局结束并关闭房间: roomId=${board.roomId}, winner=$winnerPlayerId, reason=$reason, moves=${board.moveCount}"
         }

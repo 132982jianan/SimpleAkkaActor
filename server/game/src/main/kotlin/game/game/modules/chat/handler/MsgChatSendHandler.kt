@@ -13,7 +13,7 @@ class MsgChatSendHandler : AbsPlayerRequestHandler<PlayerActor, ChatSendReq>() {
     private val chatService: ChatService
         get() = SingletonFactory.getInst(ChatService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: PlayerActor, request: ChatSendReq) {
-        chatService.handleChatSend(owner, request)
+    override suspend fun handlePlayerRequest(playerActor: PlayerActor, request: ChatSendReq) {
+        chatService.handleChatSend(playerActor, request)
     }
 }

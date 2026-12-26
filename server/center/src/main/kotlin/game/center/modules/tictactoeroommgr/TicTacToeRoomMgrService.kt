@@ -51,29 +51,29 @@ class TicTacToeRoomMgrService : IService {
      功能：邮箱内处理登记井字棋房间路由。
      */
     fun handleRoomMgrRegister(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterRegisterTicTacToeRoomAsk,
     ): CenterRegisterTicTacToeRoomAnswer {
-        return ticTacToeRoomMgrManager.handleRoomMgrRegister(actor, ask)
+        return ticTacToeRoomMgrManager.handleRoomMgrRegister(ticTacToeRoomMgrActor, ask)
     }
 
     /*
      功能：邮箱内处理查询玩家井字棋房间路由。
      */
     fun handleRoomMgrQuery(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterQueryTicTacToeRoomAsk,
     ): CenterQueryTicTacToeRoomAnswer {
-        return ticTacToeRoomMgrManager.handleRoomMgrQuery(actor, ask)
+        return ticTacToeRoomMgrManager.handleRoomMgrQuery(ticTacToeRoomMgrActor, ask)
     }
 
     /*
      功能：邮箱内处理清理井字棋房间路由。
      */
     fun handleRoomMgrRemove(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterRemoveTicTacToeRoomAsk,
     ): CenterRemoveTicTacToeRoomAnswer {
-        return ticTacToeRoomMgrManager.handleRoomMgrRemove(actor, ask)
+        return ticTacToeRoomMgrManager.handleRoomMgrRemove(ticTacToeRoomMgrActor, ask)
     }
 }

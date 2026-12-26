@@ -240,19 +240,19 @@ class TicTacToeManager : IService {
      功能：在 PlayerActor 邮箱内处理 Center 下发的匹配成功通知，绑定房间并推送给客户端。
      */
     fun handleMatchSuccessNotify(
-        actor: PlayerActor,
+        playerActor: PlayerActor,
         ask: GameTicTacToeMatchSuccessAsk,
     ): GameTicTacToeMatchSuccessAnswer {
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameTicTacToeMatchSuccessAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = playerActor.state
         state.matchingTicTacToe = false
         state.activeRoomId = ask.roomId
         state.activeRoomNodeId = ask.roomNodeId
 
         playerService.sendToPlayer(
-            actor,
+            playerActor,
             TicTacToeMatchSuccessPush.newBuilder()
                 .setRoomId(ask.roomId)
                 .setOpponentId(ask.opponentId)
@@ -267,19 +267,19 @@ class TicTacToeManager : IService {
      功能：在 PlayerActor 邮箱内处理 Room 回调的终局结算，更新胜负平战绩、解绑房间并推送最新 PlayerInfoPush。
      */
     fun handleSettleNotify(
-        actor: PlayerActor,
+        playerActor: PlayerActor,
         ask: GameTicTacToeSettleAsk,
     ): GameTicTacToeSettleAnswer {
-        if (!actor.hasState()) {
+        if (!playerActor.hasState()) {
             return GameTicTacToeSettleAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = playerActor.state
         if (state.activeRoomId == ask.roomId) {
             state.clearActiveRoom()
         }
         val updatedStats = applyOutcome(state.dbPlayer.ticTacToeStats, ask.outcome)
         state.dbPlayer = state.dbPlayer.copy(ticTacToeStats = updatedStats)
-        playerService.pushPlayerInfo(actor)
+        playerService.pushPlayerInfo(playerActor)
         return GameTicTacToeSettleAnswer.newBuilder().setOk(true).build()
     }
 

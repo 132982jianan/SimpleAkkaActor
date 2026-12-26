@@ -87,59 +87,59 @@ class AccountService : IService {
      功能：邮箱内处理账号登录占位与互踢。
      */
     suspend fun handleAccountLogin(
-        actor: AccountActor,
+        accountActor: AccountActor,
         ask: GameAccountLoginAsk,
         spawning: Boolean,
     ): GameAccountLoginAnswer {
-        return accountManager.handleAccountLogin(actor, ask, spawning)
+        return accountManager.handleAccountLogin(accountActor, ask, spawning)
     }
 
     /*
      功能：邮箱内处理客户端上行消息转发。
      */
-    suspend fun handleAccountClientMsg(actor: AccountActor, ask: GameClientMsgAsk): GameClientMsgAnswer {
-        return accountManager.handleAccountClientMsg(actor, ask)
+    suspend fun handleAccountClientMsg(accountActor: AccountActor, ask: GameClientMsgAsk): GameClientMsgAnswer {
+        return accountManager.handleAccountClientMsg(accountActor, ask)
     }
 
     /*
      功能：邮箱内处理获取区服列表请求。
      */
-    suspend fun handleSectorList(actor: AccountActor, request: SectorListReq) {
-        accountManager.handleSectorList(actor, request)
+    suspend fun handleSectorList(accountActor: AccountActor, request: SectorListReq) {
+        accountManager.handleSectorList(accountActor, request)
     }
 
     /*
      功能：邮箱内处理选服角色登录请求。
      */
-    suspend fun handlePlayerLogin(actor: AccountActor, request: PlayerLoginReq) {
-        accountManager.handlePlayerLogin(actor, request)
+    suspend fun handlePlayerLogin(accountActor: AccountActor, request: PlayerLoginReq) {
+        accountManager.handlePlayerLogin(accountActor, request)
     }
 
     /*
      功能：邮箱内处理心跳转发。
      */
-    fun handleAccountHeartbeat(actor: AccountActor, ask: AccountHeartbeatAsk): AccountHeartbeatAnswer {
-        return accountManager.handleAccountHeartbeat(actor, ask)
+    fun handleAccountHeartbeat(accountActor: AccountActor, ask: AccountHeartbeatAsk): AccountHeartbeatAnswer {
+        return accountManager.handleAccountHeartbeat(accountActor, ask)
     }
 
     /*
      功能：邮箱内处理账号登出清理。
      */
-    suspend fun handleAccountLogout(actor: AccountActor, ask: GameAccountLogoutAsk): GameAccountLogoutAnswer {
-        return accountManager.handleAccountLogout(actor, ask)
+    suspend fun handleAccountLogout(accountActor: AccountActor, ask: GameAccountLogoutAsk): GameAccountLogoutAnswer {
+        return accountManager.handleAccountLogout(accountActor, ask)
     }
 
     /*
      功能：邮箱内处理跨服互踢。
      */
-    suspend fun handleKickAccount(actor: AccountActor, ask: GameKickAccountAsk): GameKickAccountAnswer {
-        return accountManager.handleKickAccount(actor, ask)
+    suspend fun handleKickAccount(accountActor: AccountActor, ask: GameKickAccountAsk): GameKickAccountAnswer {
+        return accountManager.handleKickAccount(accountActor, ask)
     }
 
     /*
      功能：邮箱内处理停服清理。
      */
-    suspend fun handleAccountShutdown(actor: AccountActor, ask: AccountShutdownAsk): AccountShutdownAnswer {
-        return accountManager.handleAccountShutdown(actor, ask)
+    suspend fun handleAccountShutdown(accountActor: AccountActor, ask: AccountShutdownAsk): AccountShutdownAnswer {
+        return accountManager.handleAccountShutdown(accountActor, ask)
     }
 }

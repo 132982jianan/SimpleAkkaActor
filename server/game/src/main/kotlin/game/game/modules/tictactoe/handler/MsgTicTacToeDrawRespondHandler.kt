@@ -13,7 +13,7 @@ class MsgTicTacToeDrawRespondHandler : AbsPlayerRequestHandler<PlayerActor, TicT
     private val ticTacToeService: TicTacToeService
         get() = SingletonFactory.getInst(TicTacToeService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: PlayerActor, request: TicTacToeDrawRespondReq) {
-        ticTacToeService.handleDrawRespond(owner, request)
+    override suspend fun handlePlayerRequest(playerActor: PlayerActor, request: TicTacToeDrawRespondReq) {
+        ticTacToeService.handleDrawRespond(playerActor, request)
     }
 }

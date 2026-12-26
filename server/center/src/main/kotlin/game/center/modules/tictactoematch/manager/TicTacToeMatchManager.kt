@@ -36,21 +36,21 @@ class TicTacToeMatchManager : IService {
     private val idService: IdService
         get() = SingletonFactory.getInst(IdService::class.java)
 
-    private fun ensureState(actor: TicTacToeMatchActor): TicTacToeMatchActorState {
-        if (!actor.hasState()) {
-            actor.state = TicTacToeMatchActorState()
+    private fun ensureState(ticTacToeMatchActor: TicTacToeMatchActor): TicTacToeMatchActorState {
+        if (!ticTacToeMatchActor.hasState()) {
+            ticTacToeMatchActor.state = TicTacToeMatchActorState()
         }
-        return actor.state
+        return ticTacToeMatchActor.state
     }
 
     /*
      功能：将玩家加入全局匹配队列；若队列满 2 人则立即撮合并分配 Room 建房。
      */
     suspend fun handleMatchStart(
-        actor: TicTacToeMatchActor,
+        ticTacToeMatchActor: TicTacToeMatchActor,
         ask: CenterTicTacToeMatchStartAsk,
     ): CenterTicTacToeMatchStartAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(ticTacToeMatchActor)
         if (state.playerId2QueueEntryMap.containsKey(ask.playerId)) {
             return CenterTicTacToeMatchStartAnswer.newBuilder()
                 .setCode(ErrorCode.TicTacToeAlreadyMatching)
@@ -88,10 +88,10 @@ class TicTacToeMatchManager : IService {
      功能：从匹配队列移除指定玩家（取消匹配或玩家掉线时调用）。
      */
     fun handleMatchCancel(
-        actor: TicTacToeMatchActor,
+        ticTacToeMatchActor: TicTacToeMatchActor,
         ask: CenterTicTacToeMatchCancelAsk,
     ): CenterTicTacToeMatchCancelAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(ticTacToeMatchActor)
         val removedEntry = state.playerId2QueueEntryMap.remove(ask.playerId)
         val code = if (removedEntry != null) {
             ErrorCode.ErrOk

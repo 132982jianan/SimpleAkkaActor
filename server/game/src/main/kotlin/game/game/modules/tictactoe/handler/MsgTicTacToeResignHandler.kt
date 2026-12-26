@@ -13,7 +13,7 @@ class MsgTicTacToeResignHandler : AbsPlayerRequestHandler<PlayerActor, TicTacToe
     private val ticTacToeService: TicTacToeService
         get() = SingletonFactory.getInst(TicTacToeService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: PlayerActor, request: TicTacToeResignReq) {
-        ticTacToeService.handleResign(owner, request)
+    override suspend fun handlePlayerRequest(playerActor: PlayerActor, request: TicTacToeResignReq) {
+        ticTacToeService.handleResign(playerActor, request)
     }
 }

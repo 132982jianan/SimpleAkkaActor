@@ -107,56 +107,56 @@ class PlayerService : IService {
     /*
      功能：邮箱内处理角色登录。
      */
-    suspend fun handlePlayerLogin(actor: PlayerActor, ask: PlayerLoginAsk): PlayerLoginAnswer {
-        return playerManager.handlePlayerLogin(actor, ask)
+    suspend fun handlePlayerLogin(playerActor: PlayerActor, ask: PlayerLoginAsk): PlayerLoginAnswer {
+        return playerManager.handlePlayerLogin(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理客户端上行业务请求分发。
      */
-    suspend fun handlePlayerClientMsg(actor: PlayerActor, ask: PlayerClientMsgAsk): PlayerClientMsgAnswer {
-        return playerManager.handlePlayerClientMsg(actor, ask)
+    suspend fun handlePlayerClientMsg(playerActor: PlayerActor, ask: PlayerClientMsgAsk): PlayerClientMsgAnswer {
+        return playerManager.handlePlayerClientMsg(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理周期心跳存盘检查。
      */
-    suspend fun handlePlayerHeartbeat(actor: PlayerActor, ask: PlayerHeartbeatAsk): PlayerHeartbeatAnswer {
-        return playerManager.handlePlayerHeartbeat(actor, ask)
+    suspend fun handlePlayerHeartbeat(playerActor: PlayerActor, ask: PlayerHeartbeatAsk): PlayerHeartbeatAnswer {
+        return playerManager.handlePlayerHeartbeat(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理跨天刷新检查。
      */
-    suspend fun handlePlayerCheckDay(actor: PlayerActor, ask: PlayerCheckDayAsk): PlayerCheckDayAnswer {
-        return playerManager.handlePlayerCheckDay(actor, ask)
+    suspend fun handlePlayerCheckDay(playerActor: PlayerActor, ask: PlayerCheckDayAsk): PlayerCheckDayAnswer {
+        return playerManager.handlePlayerCheckDay(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理单播推送转发。
      */
-    fun handlePushToPlayer(actor: PlayerActor, ask: GamePushPlayerAsk): GamePushPlayerAnswer {
-        return playerManager.handlePushToPlayer(actor, ask)
+    fun handlePushToPlayer(playerActor: PlayerActor, ask: GamePushPlayerAsk): GamePushPlayerAnswer {
+        return playerManager.handlePushToPlayer(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理全服广播转发。
      */
-    fun handleBroadcastOnline(actor: PlayerActor, ask: GameBroadcastAsk): GameBroadcastAnswer {
-        return playerManager.handleBroadcastOnline(actor, ask)
+    fun handleBroadcastOnline(playerActor: PlayerActor, ask: GameBroadcastAsk): GameBroadcastAnswer {
+        return playerManager.handleBroadcastOnline(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理玩家登出下线。
      */
-    suspend fun handlePlayerLogout(actor: PlayerActor, ask: PlayerLogoutAsk): PlayerLogoutAnswer {
-        return playerManager.handlePlayerLogout(actor, ask)
+    suspend fun handlePlayerLogout(playerActor: PlayerActor, ask: PlayerLogoutAsk): PlayerLogoutAnswer {
+        return playerManager.handlePlayerLogout(playerActor, ask)
     }
 
     /*
      功能：邮箱内处理停服强制刷盘。
      */
-    suspend fun handlePlayerShutdown(actor: PlayerActor, ask: PlayerShutdownAsk): PlayerShutdownAnswer {
-        return playerManager.handlePlayerShutdown(actor, ask)
+    suspend fun handlePlayerShutdown(playerActor: PlayerActor, ask: PlayerShutdownAsk): PlayerShutdownAnswer {
+        return playerManager.handlePlayerShutdown(playerActor, ask)
     }
 }

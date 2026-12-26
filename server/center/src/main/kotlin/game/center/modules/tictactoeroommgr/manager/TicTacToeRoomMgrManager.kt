@@ -15,21 +15,21 @@ import game.rpc.proto.CenterRemoveTicTacToeRoomAsk
  功能：井字棋房间纯内存路由管理器，在 TicTacToeRoomMgrActor 邮箱内串行维护 playerId -> (roomId, roomNodeId)。
  */
 class TicTacToeRoomMgrManager : IService {
-    private fun ensureState(actor: TicTacToeRoomMgrActor): TicTacToeRoomMgrActorState {
-        if (!actor.hasState()) {
-            actor.state = TicTacToeRoomMgrActorState()
+    private fun ensureState(ticTacToeRoomMgrActor: TicTacToeRoomMgrActor): TicTacToeRoomMgrActorState {
+        if (!ticTacToeRoomMgrActor.hasState()) {
+            ticTacToeRoomMgrActor.state = TicTacToeRoomMgrActorState()
         }
-        return actor.state
+        return ticTacToeRoomMgrActor.state
     }
 
     /*
      功能：登记新开局井字棋房间双方路由。
      */
     fun handleRoomMgrRegister(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterRegisterTicTacToeRoomAsk,
     ): CenterRegisterTicTacToeRoomAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(ticTacToeRoomMgrActor)
         val entry = RoomRouteEntry(roomId = ask.roomId, roomNodeId = ask.roomNodeId)
         state.playerId2RoomRouteMap[ask.xPlayerId] = entry
         state.playerId2RoomRouteMap[ask.oPlayerId] = entry
@@ -40,10 +40,10 @@ class TicTacToeRoomMgrManager : IService {
      功能：查询指定玩家是否存在未结束的井字棋对局路由。
      */
     fun handleRoomMgrQuery(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterQueryTicTacToeRoomAsk,
     ): CenterQueryTicTacToeRoomAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(ticTacToeRoomMgrActor)
         val entry = state.playerId2RoomRouteMap[ask.playerId]
         if (entry == null) {
             return CenterQueryTicTacToeRoomAnswer.newBuilder().setInRoom(false).build()
@@ -59,10 +59,10 @@ class TicTacToeRoomMgrManager : IService {
      功能：房间终局或停服时清理双方在 Center 中的路由映射。
      */
     fun handleRoomMgrRemove(
-        actor: TicTacToeRoomMgrActor,
+        ticTacToeRoomMgrActor: TicTacToeRoomMgrActor,
         ask: CenterRemoveTicTacToeRoomAsk,
     ): CenterRemoveTicTacToeRoomAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(ticTacToeRoomMgrActor)
         for (playerId in ask.playerIdsList) {
             val existing = state.playerId2RoomRouteMap[playerId]
             if (existing != null && existing.roomId == ask.roomId) {

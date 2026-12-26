@@ -42,19 +42,19 @@ class TicTacToeMatchService : IService {
      功能：邮箱内处理开始匹配。
      */
     suspend fun handleMatchStart(
-        actor: TicTacToeMatchActor,
+        ticTacToeMatchActor: TicTacToeMatchActor,
         ask: CenterTicTacToeMatchStartAsk,
     ): CenterTicTacToeMatchStartAnswer {
-        return ticTacToeMatchManager.handleMatchStart(actor, ask)
+        return ticTacToeMatchManager.handleMatchStart(ticTacToeMatchActor, ask)
     }
 
     /*
      功能：邮箱内处理取消匹配。
      */
     fun handleMatchCancel(
-        actor: TicTacToeMatchActor,
+        ticTacToeMatchActor: TicTacToeMatchActor,
         ask: CenterTicTacToeMatchCancelAsk,
     ): CenterTicTacToeMatchCancelAnswer {
-        return ticTacToeMatchManager.handleMatchCancel(actor, ask)
+        return ticTacToeMatchManager.handleMatchCancel(ticTacToeMatchActor, ask)
     }
 }

@@ -13,7 +13,7 @@ class MsgHeartBeatHandler : AbsPlayerRequestHandler<SessionActor, HeartBeatReq>(
     private val sessionService: SessionService
         get() = SingletonFactory.getInst(SessionService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: SessionActor, request: HeartBeatReq) {
-        sessionService.handleHeartBeat(owner, request)
+    override suspend fun handlePlayerRequest(sessionActor: SessionActor, request: HeartBeatReq) {
+        sessionService.handleHeartBeat(sessionActor, request)
     }
 }

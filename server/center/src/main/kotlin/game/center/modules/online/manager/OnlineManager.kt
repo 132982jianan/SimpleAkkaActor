@@ -19,21 +19,21 @@ class OnlineManager : IService {
     private val ticTacToeMatchService: TicTacToeMatchService
         get() = SingletonFactory.getInst(TicTacToeMatchService::class.java)
 
-    private fun ensureState(actor: OnlineActor): OnlineActorState {
-        if (!actor.hasState()) {
-            actor.state = OnlineActorState()
+    private fun ensureState(onlineActor: OnlineActor): OnlineActorState {
+        if (!onlineActor.hasState()) {
+            onlineActor.state = OnlineActorState()
         }
-        return actor.state
+        return onlineActor.state
     }
 
     /*
      功能：登记或刷新玩家在 Center 的在线会话路由。
      */
     fun handlePlayerOnline(
-        actor: OnlineActor,
+        onlineActor: OnlineActor,
         ask: CenterPlayerOnlineAsk,
     ): CenterPlayerOnlineAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(onlineActor)
         state.playerId2CenterOnlineSessionMap[ask.playerId] = CenterOnlineSession(
             playerId = ask.playerId,
             nickname = ask.nickname,
@@ -47,10 +47,10 @@ class OnlineManager : IService {
      功能：处理玩家下线注销，仅当来源 Game 节点一致时清理在线映射并兜底移出匹配队列。
      */
     suspend fun handlePlayerOffline(
-        actor: OnlineActor,
+        onlineActor: OnlineActor,
         ask: CenterPlayerOfflineAsk,
     ): CenterPlayerOfflineAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(onlineActor)
         val existing = state.playerId2CenterOnlineSessionMap[ask.playerId]
         if (existing != null && existing.gameNodeId == ask.gameNodeId) {
             state.playerId2CenterOnlineSessionMap.remove(ask.playerId)

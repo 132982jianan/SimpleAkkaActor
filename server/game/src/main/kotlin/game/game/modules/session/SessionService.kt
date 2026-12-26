@@ -131,63 +131,63 @@ class SessionService : IService, IGameTimeListener {
     /*
      功能：邮箱内处理会话连接建立。
      */
-    fun handleSessionConnected(actor: SessionActor, ask: SessionConnectedAsk): SessionConnectedAnswer {
-        return sessionManager.handleSessionConnected(actor, ask)
+    fun handleSessionConnected(sessionActor: SessionActor, ask: SessionConnectedAsk): SessionConnectedAnswer {
+        return sessionManager.handleSessionConnected(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理客户端上行消息路由。
      */
-    suspend fun handleSessionClientMsg(actor: SessionActor, ask: SessionClientMsgAsk): SessionClientMsgAnswer {
-        return sessionManager.handleSessionClientMsg(actor, ask)
+    suspend fun handleSessionClientMsg(sessionActor: SessionActor, ask: SessionClientMsgAsk): SessionClientMsgAnswer {
+        return sessionManager.handleSessionClientMsg(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理客户端心跳请求。
      */
-    fun handleHeartBeat(actor: SessionActor, request: HeartBeatReq) {
-        sessionManager.handleHeartBeat(actor, request)
+    fun handleHeartBeat(sessionActor: SessionActor, request: HeartBeatReq) {
+        sessionManager.handleHeartBeat(sessionActor, request)
     }
 
     /*
      功能：邮箱内处理客户端账号登录请求。
      */
-    suspend fun handleAccountLogin(actor: SessionActor, request: AccountLoginReq) {
-        sessionManager.handleAccountLogin(actor, request)
+    suspend fun handleAccountLogin(sessionActor: SessionActor, request: AccountLoginReq) {
+        sessionManager.handleAccountLogin(sessionActor, request)
     }
 
     /*
      功能：邮箱内处理向客户端推送下行消息。
      */
-    fun handleSessionPush(actor: SessionActor, ask: SessionPushAsk): SessionPushAnswer {
-        return sessionManager.handleSessionPush(actor, ask)
+    fun handleSessionPush(sessionActor: SessionActor, ask: SessionPushAsk): SessionPushAnswer {
+        return sessionManager.handleSessionPush(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理向客户端同步逻辑时钟。
      */
-    fun handleSessionSyncGameTime(actor: SessionActor, ask: SessionSyncGameTimeAsk): SessionSyncGameTimeAnswer {
-        return sessionManager.handleSessionSyncGameTime(actor, ask)
+    fun handleSessionSyncGameTime(sessionActor: SessionActor, ask: SessionSyncGameTimeAsk): SessionSyncGameTimeAnswer {
+        return sessionManager.handleSessionSyncGameTime(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理会话踢出。
      */
-    fun handleSessionKick(actor: SessionActor, ask: SessionKickAsk): SessionKickAnswer {
-        return sessionManager.handleSessionKick(actor, ask)
+    fun handleSessionKick(sessionActor: SessionActor, ask: SessionKickAsk): SessionKickAnswer {
+        return sessionManager.handleSessionKick(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理连接断开清理。
      */
-    fun handleSessionDisconnected(actor: SessionActor, ask: SessionDisconnectedAsk): SessionDisconnectedAnswer {
-        return sessionManager.handleSessionDisconnected(actor, ask)
+    fun handleSessionDisconnected(sessionActor: SessionActor, ask: SessionDisconnectedAsk): SessionDisconnectedAnswer {
+        return sessionManager.handleSessionDisconnected(sessionActor, ask)
     }
 
     /*
      功能：邮箱内处理停服关闭会话。
      */
-    fun handleSessionShutdown(actor: SessionActor, ask: SessionShutdownAsk): SessionShutdownAnswer {
-        return sessionManager.handleSessionShutdown(actor, ask)
+    fun handleSessionShutdown(sessionActor: SessionActor, ask: SessionShutdownAsk): SessionShutdownAnswer {
+        return sessionManager.handleSessionShutdown(sessionActor, ask)
     }
 }

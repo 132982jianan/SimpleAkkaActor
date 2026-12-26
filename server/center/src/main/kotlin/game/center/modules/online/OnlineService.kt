@@ -40,14 +40,14 @@ class OnlineService : IService {
     /*
      功能：邮箱内处理玩家上线登记。
      */
-    fun handlePlayerOnline(actor: OnlineActor, ask: CenterPlayerOnlineAsk): CenterPlayerOnlineAnswer {
-        return onlineManager.handlePlayerOnline(actor, ask)
+    fun handlePlayerOnline(onlineActor: OnlineActor, ask: CenterPlayerOnlineAsk): CenterPlayerOnlineAnswer {
+        return onlineManager.handlePlayerOnline(onlineActor, ask)
     }
 
     /*
      功能：邮箱内处理玩家下线注销。
      */
-    suspend fun handlePlayerOffline(actor: OnlineActor, ask: CenterPlayerOfflineAsk): CenterPlayerOfflineAnswer {
-        return onlineManager.handlePlayerOffline(actor, ask)
+    suspend fun handlePlayerOffline(onlineActor: OnlineActor, ask: CenterPlayerOfflineAsk): CenterPlayerOfflineAnswer {
+        return onlineManager.handlePlayerOffline(onlineActor, ask)
     }
 }

@@ -27,18 +27,18 @@ class ChatManager : IService {
     private val idService: IdService
         get() = SingletonFactory.getInst(IdService::class.java)
 
-    private fun ensureState(actor: ChatActor): ChatActorState {
-        if (!actor.hasState()) {
-            actor.state = ChatActorState()
+    private fun ensureState(chatActor: ChatActor): ChatActorState {
+        if (!chatActor.hasState()) {
+            chatActor.state = ChatActorState()
         }
-        return actor.state
+        return chatActor.state
     }
 
     /*
      功能：处理发送世界聊天消息，写入内存环形历史并异步广播至全部在线 Game 节点。
      */
     fun handleSendWorldChat(
-        actor: ChatActor,
+        chatActor: ChatActor,
         ask: CenterSendWorldChatAsk,
     ): CenterSendWorldChatAnswer {
         val content = ask.content.trim()
@@ -49,7 +49,7 @@ class ChatManager : IService {
             return CenterSendWorldChatAnswer.newBuilder().setCode(ErrorCode.ChatContentTooLong).build()
         }
 
-        val state = ensureState(actor)
+        val state = ensureState(chatActor)
         val chatMessage = ChatMessage.newBuilder()
             .setMsgUid(idService.newChatId())
             .setChannel(ChatChannel.ChatWorld)
@@ -83,10 +83,10 @@ class ChatManager : IService {
      功能：查询近期世界聊天历史列表（按时间升序返回）。
      */
     fun handleQueryWorldChatHistory(
-        actor: ChatActor,
+        chatActor: ChatActor,
         ask: CenterQueryWorldChatHistoryAsk,
     ): CenterQueryWorldChatHistoryAnswer {
-        val state = ensureState(actor)
+        val state = ensureState(chatActor)
         val historyResp = ChatHistoryResp.newBuilder()
             .setCode(ErrorCode.ErrOk)
             .setChannel(ChatChannel.ChatWorld)

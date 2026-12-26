@@ -65,15 +65,15 @@ class AccountManager : IService {
      功能：执行 MongoDB 原子占位与跨服互踢，占位成功后回发 AccountLoginResp（含默认 1 服信息）。
      */
     suspend fun handleAccountLogin(
-        actor: AccountActor,
+        accountActor: AccountActor,
         ask: GameAccountLoginAsk,
         spawning: Boolean,
     ): GameAccountLoginAnswer {
         // 本 Game 已存在该 AccountActor：踢掉旧会话，拒绝本次登录（客户端重试即可成功）
-        if (!spawning && actor.hasState()) {
-            val oldState = actor.state
+        if (!spawning && accountActor.hasState()) {
+            val oldState = accountActor.state
             logger.info { "同 Game 节点重复登录触发互踢: accountId=${ask.accountId}, oldSession=${oldState.sessionId}" }
-            logoutAndClearOccupancy(actor, notifySessionKick = true, reason = LogoutReason.LogoutOtherLogin, message = "账号在其他设备登录")
+            logoutAndClearOccupancy(accountActor, notifySessionKick = true, reason = LogoutReason.LogoutOtherLogin, message = "账号在其他设备登录")
             return GameAccountLoginAnswer.newBuilder()
                 .setOk(false)
                 .setErrorCode(ErrorCode.LoginAlreadyLogin)
@@ -98,7 +98,7 @@ class AccountManager : IService {
             )
             if (!Db.dbAccount.insert(createdAccount)) {
                 kickForeignOccupier(ask.accountId, null)
-                actor.close()
+                accountActor.close()
                 return alreadyLoginAnswer()
             }
             createdAccount
@@ -106,7 +106,7 @@ class AccountManager : IService {
             val oldGameId = existingAccount.gameId
             if (oldGameId != null && oldGameId != selfGameId) {
                 kickForeignOccupier(ask.accountId, existingAccount)
-                actor.close()
+                accountActor.close()
                 return alreadyLoginAnswer()
             }
             val updated = existingAccount.copy(
@@ -122,13 +122,13 @@ class AccountManager : IService {
             )
             if (!replaced) {
                 kickForeignOccupier(ask.accountId, null)
-                actor.close()
+                accountActor.close()
                 return alreadyLoginAnswer()
             }
             updated
         }
 
-        actor.state = AccountActorState(
+        accountActor.state = AccountActorState(
             dbAccount = occupiedAccount,
             sessionId = ask.sessionId,
             playerLoggedIn = false,
@@ -154,15 +154,15 @@ class AccountManager : IService {
     /*
      功能：处理客户端上行业务请求，Account 阶段由本层 Handler 执行，角色登录后转发至 PlayerActor。
      */
-    suspend fun handleAccountClientMsg(actor: AccountActor, ask: GameClientMsgAsk): GameClientMsgAnswer {
-        if (!actor.hasState() || actor.state.sessionId != ask.sessionId) {
+    suspend fun handleAccountClientMsg(accountActor: AccountActor, ask: GameClientMsgAsk): GameClientMsgAnswer {
+        if (!accountActor.hasState() || accountActor.state.sessionId != ask.sessionId) {
             return GameClientMsgAnswer.newBuilder().setOk(false).build()
         }
-        val state = actor.state
+        val state = accountActor.state
         val accountHandler = playerRequestRegistry.find<AccountActor>(ask.msgId)
         if (accountHandler != null) {
             val dispatched = accountHandler.dispatchPlayerRequest(
-                owner = actor,
+                owner = accountActor,
                 body = ask.body,
                 accountId = state.dbAccount._id,
                 playerId = state.dbAccount.playerId,
@@ -206,8 +206,8 @@ class AccountManager : IService {
     /*
      功能：处理获取区服列表请求，固定返回 1 服元数据。
      */
-    suspend fun handleSectorList(actor: AccountActor, request: SectorListReq) {
-        val state = actor.state
+    suspend fun handleSectorList(accountActor: AccountActor, request: SectorListReq) {
+        val state = accountActor.state
         val sector = buildDefaultSectorInfo(state.dbAccount)
         sessionService.postSendMessage(
             sessionId = state.sessionId,
@@ -223,8 +223,8 @@ class AccountManager : IService {
     /*
      功能：处理选服角色登录请求（固定校验 1 服）并启动 PlayerActor 执行上线初始化。
      */
-    suspend fun handlePlayerLogin(actor: AccountActor, request: PlayerLoginReq) {
-        val state = actor.state
+    suspend fun handlePlayerLogin(accountActor: AccountActor, request: PlayerLoginReq) {
+        val state = accountActor.state
         val targetSectorId = AccountConfigModule.defaultSectorId
         if (request.sectorId != targetSectorId) {
             sessionService.postSendMessage(
@@ -264,9 +264,9 @@ class AccountManager : IService {
     /*
      功能：转发心跳至已在线的 PlayerActor 驱动周期存盘检查。
      */
-    fun handleAccountHeartbeat(actor: AccountActor, ask: AccountHeartbeatAsk): AccountHeartbeatAnswer {
-        if (actor.hasState() && actor.state.sessionId == ask.sessionId && actor.state.playerLoggedIn) {
-            playerService.postPlayerHeartbeat(actor.state.dbAccount.playerId, PlayerHeartbeatAsk.getDefaultInstance())
+    fun handleAccountHeartbeat(accountActor: AccountActor, ask: AccountHeartbeatAsk): AccountHeartbeatAnswer {
+        if (accountActor.hasState() && accountActor.state.sessionId == ask.sessionId && accountActor.state.playerLoggedIn) {
+            playerService.postPlayerHeartbeat(accountActor.state.dbAccount.playerId, PlayerHeartbeatAsk.getDefaultInstance())
         }
         return AccountHeartbeatAnswer.newBuilder().setOk(true).build()
     }
@@ -274,49 +274,49 @@ class AccountManager : IService {
     /*
      功能：处理会话断开带来的账号登出，通知 PlayerActor 强刷存盘后释放 MongoDB 占位。
      */
-    suspend fun handleAccountLogout(actor: AccountActor, ask: GameAccountLogoutAsk): GameAccountLogoutAnswer {
-        if (!actor.hasState() || actor.state.sessionId != ask.sessionId) {
+    suspend fun handleAccountLogout(accountActor: AccountActor, ask: GameAccountLogoutAsk): GameAccountLogoutAnswer {
+        if (!accountActor.hasState() || accountActor.state.sessionId != ask.sessionId) {
             return GameAccountLogoutAnswer.newBuilder().setOk(false).build()
         }
-        logoutAndClearOccupancy(actor, notifySessionKick = false, reason = ask.reason, message = "")
+        logoutAndClearOccupancy(accountActor, notifySessionKick = false, reason = ask.reason, message = "")
         return GameAccountLogoutAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：处理跨 Game 节点的互踢指令，踢出旧连接、刷盘并清空占位。
      */
-    suspend fun handleKickAccount(actor: AccountActor, ask: GameKickAccountAsk): GameKickAccountAnswer {
-        if (!actor.hasState()) {
+    suspend fun handleKickAccount(accountActor: AccountActor, ask: GameKickAccountAsk): GameKickAccountAnswer {
+        if (!accountActor.hasState()) {
             return GameKickAccountAnswer.newBuilder().setOk(false).build()
         }
-        logoutAndClearOccupancy(actor, notifySessionKick = true, reason = ask.reason, message = ask.message)
+        logoutAndClearOccupancy(accountActor, notifySessionKick = true, reason = ask.reason, message = ask.message)
         return GameKickAccountAnswer.newBuilder().setOk(true).build()
     }
 
     /*
      功能：处理 Game 节点优雅停服广播，先等待 PlayerActor 强刷存盘再释放账号占位。
      */
-    suspend fun handleAccountShutdown(actor: AccountActor, ask: AccountShutdownAsk): AccountShutdownAnswer {
-        if (actor.hasState()) {
+    suspend fun handleAccountShutdown(accountActor: AccountActor, ask: AccountShutdownAsk): AccountShutdownAnswer {
+        if (accountActor.hasState()) {
             logoutAndClearOccupancy(
-                actor = actor,
+                accountActor = accountActor,
                 notifySessionKick = false,
                 reason = LogoutReason.LogoutServerShutdown,
                 message = "服务器关闭",
             )
         } else {
-            actor.close()
+            accountActor.close()
         }
         return AccountShutdownAnswer.newBuilder().setOk(true).build()
     }
 
     private suspend fun logoutAndClearOccupancy(
-        actor: AccountActor,
+        accountActor: AccountActor,
         notifySessionKick: Boolean,
         reason: LogoutReason,
         message: String,
     ) {
-        val state = actor.state
+        val state = accountActor.state
         if (state.playerLoggedIn) {
             state.playerLoggedIn = false
             playerService.callPlayerLogout(
@@ -339,7 +339,7 @@ class AccountManager : IService {
             oldAccount.loginInstant,
             releasedAccount,
         )
-        actor.close()
+        accountActor.close()
     }
 
     private suspend fun kickForeignOccupier(accountId: String, loaded: DbAccount?) {

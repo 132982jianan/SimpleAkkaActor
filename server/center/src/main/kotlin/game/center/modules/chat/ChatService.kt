@@ -50,17 +50,17 @@ class ChatService : IService {
     /*
      功能：邮箱内处理世界聊天发送。
      */
-    fun handleSendWorldChat(actor: ChatActor, ask: CenterSendWorldChatAsk): CenterSendWorldChatAnswer {
-        return chatManager.handleSendWorldChat(actor, ask)
+    fun handleSendWorldChat(chatActor: ChatActor, ask: CenterSendWorldChatAsk): CenterSendWorldChatAnswer {
+        return chatManager.handleSendWorldChat(chatActor, ask)
     }
 
     /*
      功能：邮箱内处理世界聊天历史查询。
      */
     fun handleQueryWorldChatHistory(
-        actor: ChatActor,
+        chatActor: ChatActor,
         ask: CenterQueryWorldChatHistoryAsk,
     ): CenterQueryWorldChatHistoryAnswer {
-        return chatManager.handleQueryWorldChatHistory(actor, ask)
+        return chatManager.handleQueryWorldChatHistory(chatActor, ask)
     }
 }

@@ -13,7 +13,7 @@ class MsgTicTacToeMoveHandler : AbsPlayerRequestHandler<PlayerActor, TicTacToeMo
     private val ticTacToeService: TicTacToeService
         get() = SingletonFactory.getInst(TicTacToeService::class.java)
 
-    override suspend fun handlePlayerRequest(owner: PlayerActor, request: TicTacToeMoveReq) {
-        ticTacToeService.handleMove(owner, request)
+    override suspend fun handlePlayerRequest(playerActor: PlayerActor, request: TicTacToeMoveReq) {
+        ticTacToeService.handleMove(playerActor, request)
     }
 }
